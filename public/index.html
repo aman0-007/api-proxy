@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#1a1b22">
     <title>API Client Pro</title>
     <meta name="description" content="Custom API client and proxy for making HTTP requests, testing endpoints, and managing collections.">
     <meta property="og:title" content="API Client Pro">
@@ -13,52 +14,74 @@
 </head>
 <body>
     <header class="app-header">
-        <h1 class="app-title">API Client Pro</h1>
-        <div class="header-actions">
-            <button id="open-env-btn">Env(dev)</button>
-            <button id="open-chains-btn">Workflows</button>
-            <button id="open-history-btn">History</button>
-            <button id="open-collections-btn">Collections</button>
-        </div>
+        <h1 class="app-title">
+            <span class="app-logo" aria-hidden="true">{ }</span>
+            <span class="app-title-text">API Client Pro</span>
+        </h1>
+        <nav class="header-actions" aria-label="Main">
+            <button id="open-env-btn" class="env-pill" title="Active environment">
+                <span class="env-dot" aria-hidden="true"></span><span id="env-label">dev</span>
+            </button>
+            <button id="open-chains-btn" class="nav-btn" title="Workflows"><svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg><span class="nav-label">Workflows</span></button>
+            <button id="open-history-btn" class="nav-btn" title="History"><svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg><span class="nav-label">History</span></button>
+            <button id="open-collections-btn" class="nav-btn" title="Collections"><svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg><span class="nav-label">Collections</span></button>
+            <button id="open-backup-btn" class="nav-btn" title="Backup &amp; restore"><svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8v13H3V8"/><rect x="1" y="3" width="22" height="5" rx="1"/><line x1="10" y1="12" x2="14" y2="12"/></svg><span class="nav-label">Backup</span></button>
+        </nav>
     </header>
 
     <main class="scroll-container" id="main-scroll">
-        <section class="action-bar">
+        <div class="request-tabs" id="request-tabs">
+            <div class="request-tabs-list" id="request-tabs-list" role="tablist" aria-label="Open requests"></div>
+            <button type="button" id="new-tab-btn" class="new-tab-btn" title="New request tab" aria-label="New request tab"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+        </div>
+        <form class="action-bar" id="request-form" autocomplete="off" onsubmit="return false">
             <div class="custom-dropdown" id="method-dropdown">
                 <div class="dropdown-selected clr-get" data-value="GET">GET</div>
                 <div class="dropdown-options hidden">
-                    <div class="dropdown-item clr-get" data-value="GET">GET</div>
-                    <div class="dropdown-item clr-post" data-value="POST">POST</div>
-                    <div class="dropdown-item clr-put" data-value="PUT">PUT</div>
-                    <div class="dropdown-item clr-patch" data-value="PATCH">PATCH</div>
-                    <div class="dropdown-item clr-delete" data-value="DELETE">DELETE</div>
+                        <div class="dropdown-item clr-get" data-value="GET">GET</div>
+                        <div class="dropdown-item clr-post" data-value="POST">POST</div>
+                        <div class="dropdown-item clr-put" data-value="PUT">PUT</div>
+                        <div class="dropdown-item clr-patch" data-value="PATCH">PATCH</div>
+                        <div class="dropdown-item clr-delete" data-value="DELETE">DELETE</div>
+                        <div class="dropdown-item clr-head" data-value="HEAD">HEAD</div>
+                        <div class="dropdown-item clr-options" data-value="OPTIONS">OPTIONS</div>
                 </div>
             </div>
-            <input type="text" id="url-input" placeholder="{{base_url}}/api/users" autocomplete="off" />
-            <button id="send-btn">SEND</button>
-        </section>
+            <input type="text" id="url-input" placeholder="Enter a URL or paste a cURL command" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Request URL" enterkeyhint="send" />
+            <button type="submit" id="send-btn" title="Send (Enter)" aria-label="Send request"><svg class="ui-icon send-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg><svg class="ui-icon cancel-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+        </form>
+        <div id="var-warning" class="var-warning hidden" role="status"></div>
 
         <section class="request-config">
             <div class="tabs-wrapper">
-                <div class="tabs">
+                <div class="tabs" role="tablist">
                     <button class="tab-btn active" data-tab="tab-auth">Auth</button>
-                    <button class="tab-btn" data-tab="tab-params">Params</button>
-                    <button class="tab-btn" data-tab="tab-headers">Headers</button>
+                    <button class="tab-btn" data-tab="tab-params">Params<span class="tab-count hidden" id="params-count"></span></button>
+                    <button class="tab-btn" data-tab="tab-headers">Headers<span class="tab-count hidden" id="headers-count"></span></button>
                     <button class="tab-btn" data-tab="tab-body">Body</button>
+                    <button class="tab-btn" data-tab="tab-scripts">Scripts<span class="tab-dot hidden" id="scripts-dot" aria-hidden="true"></span></button>
                 </div>
-                
                 <div class="btn-group">
-                    <button id="code-btn" title="Code Snippets">&lt;/&gt;</button>
-                    <button id="save-btn">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="save-icon"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
-                        Save
-                    </button>
+                    <button id="req-settings-btn" class="toolbar-btn icon-only" title="Request settings" aria-label="Request settings" aria-expanded="false" aria-controls="request-settings"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg><span class="settings-dot hidden" id="req-settings-dot" aria-hidden="true"></span></button>
+                    <button id="code-btn" class="toolbar-btn" title="Code snippets"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg><span class="btn-label">Code</span></button>
+                    <button id="save-btn" class="toolbar-btn accent" title="Save to collections"><svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg><span class="btn-label">Save</span></button>
                 </div>
             </div>
 
+            <div id="request-settings" class="request-settings hidden">
+                <label class="setting-row">
+                    <input type="checkbox" id="setting-follow-redirects" checked />
+                    <span><strong>Follow redirects</strong><small>Off shows the 3xx response and its Location header</small></span>
+                </label>
+                <label class="setting-row">
+                    <input type="number" id="setting-timeout" min="1" max="300" step="1" inputmode="numeric" placeholder="30" />
+                    <span><strong>Timeout (seconds)</strong><small>Give up if there's no response in time. Default 30, max 300</small></span>
+                </label>
+            </div>
+
             <div id="tab-auth" class="tab-content active">
-                <div class="auth-toolbar">
-                    <span class="toolbar-label">Type:</span>
+                <div class="toolbar-row">
+                    <span class="toolbar-label">Type</span>
                     <div class="custom-dropdown mini-dropdown" id="auth-type-dropdown">
                         <div class="dropdown-selected" data-value="none">No Auth</div>
                         <div class="dropdown-options hidden">
@@ -70,104 +93,103 @@
                     </div>
                 </div>
                 <div id="auth-inputs">
-                    <p class="text-muted mt-10">This request does not use any authorization.</p>
+                    <p class="empty-hint">This request does not use any authorization.</p>
                 </div>
             </div>
 
             <div id="tab-params" class="tab-content">
-                <div id="params-list"></div>
-                <button id="add-param-btn" class="dashed-add-btn">+ Add Param</button>
+                <div id="params-list" class="kv-list"></div>
+                <button id="add-param-btn" class="dashed-add-btn">+ Add param</button>
             </div>
             <div id="tab-headers" class="tab-content">
-                <div id="headers-list"></div>
-                <button id="add-header-btn" class="dashed-add-btn">+ Add Header</button>
+                <div id="headers-list" class="kv-list"></div>
+                <button id="add-header-btn" class="dashed-add-btn">+ Add header</button>
             </div>
             <div id="tab-body" class="tab-content">
-                <div class="body-format-controls">
-                    <div class="body-toolbar" style="margin-bottom:0;">
-                        <span class="toolbar-label">Format:</span>
-                        <div class="custom-dropdown mini-dropdown" id="body-format-dropdown">
-                            <div class="dropdown-selected" data-value="json">JSON</div>
-                            <div class="dropdown-options hidden">
-                                <div class="dropdown-item" data-value="json">JSON</div>
-                                <div class="dropdown-item" data-value="form-data">multipart/form-data</div>
-                                <div class="dropdown-item" data-value="urlencoded">x-www-form-urlencoded</div>
-                                <div class="dropdown-item" data-value="binary">Raw Binary / File</div>
-                                <div class="dropdown-item" data-value="xml">XML</div>
-                                <div class="dropdown-item" data-value="text">Text</div>
-                                <div class="dropdown-item" data-value="none">None</div>
-                            </div>
+                <div class="toolbar-row">
+                    <span class="toolbar-label">Format</span>
+                    <div class="custom-dropdown mini-dropdown" id="body-format-dropdown">
+                        <div class="dropdown-selected" data-value="json">JSON</div>
+                        <div class="dropdown-options hidden">
+                            <div class="dropdown-item" data-value="json">JSON</div>
+                            <div class="dropdown-item" data-value="form-data">Form data (multipart)</div>
+                            <div class="dropdown-item" data-value="urlencoded">URL encoded</div>
+                            <div class="dropdown-item" data-value="binary">Binary / file</div>
+                            <div class="dropdown-item" data-value="xml">XML</div>
+                            <div class="dropdown-item" data-value="text">Text</div>
+                            <div class="dropdown-item" data-value="none">None</div>
                         </div>
                     </div>
-                    <div class="body-actions">
-                        <button id="prettify-body-btn" class="outline-btn mini-btn" title="Format and validate JSON">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/></svg>
-                            Prettify JSON
-                        </button>
-                    </div>
+                    <button id="prettify-body-btn" class="toolbar-btn push-right" title="Format and validate JSON"><svg class="ui-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/></svg><span>Prettify</span></button>
                 </div>
 
-                <!-- Raw editor for JSON, XML, Text -->
                 <div id="body-raw-container">
-                    <textarea id="request-body" placeholder='{&#10;  "key": "value"&#10;}'></textarea>
+                    <textarea id="request-body" spellcheck="false" autocapitalize="off" placeholder='{&#10;  "key": "value"&#10;}'></textarea>
                 </div>
 
-                <!-- Multipart Form-Data editor -->
                 <div id="body-form-data-container" class="hidden">
-                    <div id="form-data-list"></div>
-                    <button id="add-form-data-btn" class="dashed-add-btn">+ Add Form Field</button>
+                    <div id="form-data-list" class="kv-list"></div>
+                    <button id="add-form-data-btn" class="dashed-add-btn">+ Add field</button>
                 </div>
 
-                <!-- x-www-form-urlencoded editor -->
                 <div id="body-urlencoded-container" class="hidden">
-                    <div id="urlencoded-list"></div>
-                    <button id="add-urlencoded-btn" class="dashed-add-btn">+ Add Key-Value Pair</button>
+                    <div id="urlencoded-list" class="kv-list"></div>
+                    <button id="add-urlencoded-btn" class="dashed-add-btn">+ Add pair</button>
                 </div>
 
-                <!-- Raw Binary Upload editor -->
                 <div id="body-binary-container" class="hidden">
                     <input type="file" id="binary-file-input" class="hidden" />
-                    <div class="binary-dropzone" id="binary-dropzone">
-                        <svg class="dropzone-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
-                        <div class="dropzone-text">Click or drag a file to upload</div>
-                        <div class="dropzone-subtext">Supports images, PDFs, audio, archives, and arbitrary binaries</div>
+                    <div class="binary-dropzone" id="binary-dropzone" role="button" tabindex="0">
+                        <svg class="dropzone-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+                        <div class="dropzone-text">Tap or drop a file to upload</div>
+                        <div class="dropzone-subtext">Images, PDFs, audio, archives or any binary</div>
                     </div>
                     <div id="binary-file-info" class="binary-file-info hidden">
                         <div class="file-info-details">
                             <span class="file-info-name" id="binary-info-name">filename.ext</span>
                             <span class="file-info-meta" id="binary-info-meta">0 KB • application/octet-stream</span>
                         </div>
-                        <button type="button" id="clear-binary-btn" class="outline-btn mini-btn danger-btn" style="background:#b71c1c; border-color:#b71c1c; color:#fff;">Remove</button>
+                        <button type="button" id="clear-binary-btn" class="toolbar-btn danger">Remove</button>
                     </div>
                 </div>
 
-                <!-- None container -->
                 <div id="body-none-container" class="hidden">
-                    <p class="text-muted mt-10">This request does not have a body.</p>
+                    <p class="empty-hint">This request does not have a body.</p>
+                </div>
+            </div>
+            <div id="tab-scripts" class="tab-content">
+                <p class="empty-hint script-help">JavaScript that runs in a sandbox with no network and no access to the app. Use <code>api.env.get/set</code>, change <code>api.request</code> before sending, read <code>api.response</code> and check it with <code>api.test(name, fn)</code> + <code>api.expect(…)</code>.</p>
+                <div class="script-block">
+                    <div class="script-head">
+                        <label for="pre-script">Pre-request</label>
+                        <button type="button" class="link-btn" data-snippet="pre-timestamp">Insert example</button>
+                    </div>
+                    <textarea id="pre-script" class="script-textarea" rows="4" spellcheck="false" autocapitalize="off" placeholder="api.env.set('timestamp', Date.now());"></textarea>
+                </div>
+                <div class="script-block">
+                    <div class="script-head">
+                        <label for="test-script">Tests</label>
+                        <button type="button" class="link-btn" data-snippet="test-status">Insert example</button>
+                    </div>
+                    <textarea id="test-script" class="script-textarea" rows="6" spellcheck="false" autocapitalize="off" placeholder="api.test('status is 200', () => {&#10;  api.expect(api.response.status).toBe(200);&#10;});"></textarea>
                 </div>
             </div>
         </section>
 
         <section class="response-viewer" id="response-section">
-            <div class="response-top-bar">
-                <div class="response-tabs">
-                    <button class="resp-tab-btn active" data-resp-tab="resp-tab-body">Body</button>
-                    <button class="resp-tab-btn" data-resp-tab="resp-tab-headers">Headers <span id="resp-headers-count" class="tab-count-badge">0</span></button>
+            <div class="response-bar">
+                <div class="response-tabs" role="tablist">
+                    <button class="resp-tab-btn active" data-resp-tab="resp-tab-body">Response</button>
+                    <button class="resp-tab-btn" data-resp-tab="resp-tab-headers">Headers <span id="resp-headers-count" class="tab-count">0</span></button>
+                    <button class="resp-tab-btn hidden" data-resp-tab="resp-tab-tests" id="resp-tests-tab">Tests <span id="resp-tests-count" class="tab-count">0</span></button>
                 </div>
-                <div class="meta-badges">
-                    <span id="status-badge" class="badge badge-default">Ready</span>
-                    <span id="time-badge" class="badge badge-default">0ms</span>
-                    <span id="size-badge" class="badge badge-default">0 B</span>
-                </div>
-            </div>
-
-            <div class="response-meta">
                 <div class="format-selector" id="response-format-selector">
-                    <span class="toolbar-label">View as:</span>
-                    <div class="custom-dropdown mini-dropdown" id="response-format-dropdown">
+                    <div class="custom-dropdown mini-dropdown" id="response-format-dropdown" title="View as">
                         <div class="dropdown-selected" data-value="auto">Auto</div>
                         <div class="dropdown-options hidden">
                             <div class="dropdown-item" data-value="auto">Auto</div>
+                            <div class="dropdown-item" data-value="tree">Tree</div>
+                            <div class="dropdown-item hidden" data-value="preview" id="format-preview-item">Preview</div>
                             <div class="dropdown-item" data-value="json">JSON</div>
                             <div class="dropdown-item" data-value="xml">XML</div>
                             <div class="dropdown-item" data-value="csv">CSV</div>
@@ -175,43 +197,59 @@
                         </div>
                     </div>
                 </div>
-                <div id="response-headers-meta" style="display:none; align-items:center; gap:8px;">
-                    <span class="toolbar-label" style="font-size:12px; color:#8c90a4;">HTTP Response Headers</span>
+                <div id="response-headers-meta" class="response-headers-meta" style="display:none">
+                    <input type="search" id="headers-filter-input" class="headers-filter-input" placeholder="Filter headers" autocomplete="off" aria-label="Filter headers" />
                 </div>
+                <div class="meta-badges" id="response-meta-badges">
+                    <span id="status-badge" class="badge badge-default">Ready</span>
+                    <span id="time-badge" class="badge badge-default hidden">0ms</span>
+                    <span id="size-badge" class="badge badge-default hidden">0 B</span>
+                    <span id="redirect-badge" class="badge badge-default hidden">Redirected</span>
+                </div>
+                <span class="response-bar-break" aria-hidden="true"></span>
                 <div class="response-actions">
-                    <button id="copy-resp-btn" class="outline-btn" title="Copy response to clipboard">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="btn-icon"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
-                        <span id="copy-resp-text">Copy</span>
-                    </button>
-                    <button id="export-resp-btn" class="primary-btn">Export</button>
+                    <button id="resp-search-btn" class="toolbar-btn icon-only" title="Find in response" aria-label="Find in response" aria-expanded="false"><svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></button>
+                    <button id="copy-resp-btn" class="toolbar-btn" title="Copy to clipboard"><svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span class="btn-label" id="copy-resp-text">Copy</span></button>
+                    <button id="export-resp-btn" class="toolbar-btn" title="Download as file"><svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span class="btn-label">Export</span></button>
                 </div>
             </div>
 
             <div id="resp-tab-body" class="resp-tab-content active">
-                <div class="response-window">
+                <div id="response-search" class="response-search hidden">
+                    <input type="search" id="resp-search-input" placeholder="Find in response" autocomplete="off" spellcheck="false" aria-label="Find in response" enterkeyhint="search" />
+                    <span id="resp-search-count" class="resp-search-count" aria-live="polite"></span>
+                    <button type="button" id="resp-search-prev" class="toolbar-btn icon-only" title="Previous match (Shift+Enter)" aria-label="Previous match"><svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg></button>
+                    <button type="button" id="resp-search-next" class="toolbar-btn icon-only" title="Next match (Enter)" aria-label="Next match"><svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
+                    <button type="button" id="resp-search-close" class="toolbar-btn icon-only" title="Close (Esc)" aria-label="Close search"><svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+                </div>
+                <div class="response-window" id="response-window" data-state="empty">
+                    <div class="response-empty">
+                        <div class="response-empty-title">Send a request to see the response</div>
+                        <div class="response-empty-sub">Press <kbd>Enter</kbd> in the URL bar, or <kbd>Ctrl</kbd>+<kbd>Enter</kbd> anywhere</div>
+                    </div>
+                    <div class="response-loading"><span class="spinner" aria-hidden="true"></span>Sending request…<button type="button" id="cancel-request-btn" class="toolbar-btn">Cancel</button></div>
                     <div class="response-code-container" id="response-code-container">
                         <div class="code-gutter" id="response-gutter" aria-hidden="true"><span>1</span></div>
-                        <pre class="code-pre"><code id="response-output">Awaiting request...</code></pre>
+                        <pre class="code-pre"><code id="response-output"></code></pre>
                     </div>
+                    <div class="response-rich" id="response-rich"></div>
                 </div>
+            </div>
+
+            <div id="resp-tab-tests" class="resp-tab-content hidden">
+                <div id="tests-output" class="tests-output"></div>
             </div>
 
             <div id="resp-tab-headers" class="resp-tab-content hidden">
                 <div class="response-headers-window">
-                    <div id="response-headers-empty" class="headers-empty-msg">No response headers yet. Send a request to inspect headers.</div>
+                    <div id="response-headers-empty" class="response-empty">
+                        <div class="response-empty-title">No response headers yet</div>
+                    </div>
                     <div id="response-headers-container" class="hidden">
-                        <input type="text" id="headers-filter-input" class="headers-filter-input" placeholder="Filter headers by key or value..." autocomplete="off" />
-                        <div class="headers-table-wrapper">
-                            <table class="headers-table">
-                                <thead>
-                                    <tr>
-                                        <th style="width: 38%;">Header</th>
-                                        <th>Value</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="response-headers-tbody"></tbody>
-                            </table>
-                        </div>
+                        <table class="headers-table">
+                            <thead><tr><th>Header</th><th>Value</th></tr></thead>
+                            <tbody id="response-headers-tbody"></tbody>
+                        </table>
                     </div>
                 </div>
             </div>
@@ -227,6 +265,7 @@
                     <button class="close-modal-btn">Close</button>
                 </div>
             </div>
+            <input type="search" id="history-search" class="list-search" placeholder="Search history" autocomplete="off" aria-label="Search history" />
             <ul id="history-list" class="item-list"></ul>
         </div>
     </div>
@@ -236,12 +275,35 @@
             <div class="modal-header">
                 <h2>Collections</h2>
                 <div class="btn-group">
-                    <button id="import-col-btn" class="outline-btn">Import</button>
+                    <button id="import-col-btn" class="outline-btn" title="Import a collection file, or an OpenAPI / Swagger spec (JSON or YAML)">Import</button>
                     <button id="export-col-btn" class="outline-btn">Export</button>
                     <button class="close-modal-btn">Close</button>
                 </div>
             </div>
+            <input type="search" id="collections-search" class="list-search" placeholder="Search saved requests" autocomplete="off" aria-label="Search saved requests" />
             <div id="collections-list" class="item-list"></div>
+        </div>
+    </div>
+
+    <div id="backup-modal" class="modal hidden">
+        <div class="modal-content backup-modal-content">
+            <div class="modal-header">
+                <h2>Backup &amp; restore</h2>
+                <div class="btn-group">
+                    <button class="close-modal-btn">Close</button>
+                </div>
+            </div>
+            <p class="backup-intro">Everything is stored only in this browser. Clearing site data, or using another browser or device, starts empty. Keep a backup file to move or recover your work.</p>
+            <ul class="backup-summary" id="backup-summary"></ul>
+            <label class="backup-secrets">
+                <input type="checkbox" id="backup-include-secrets" />
+                <span>Include secret values <small>Secret variables are left blank unless you tick this</small></span>
+            </label>
+            <div class="backup-actions">
+                <button id="download-backup-btn" class="primary-btn">Download backup</button>
+                <button id="restore-backup-btn" class="outline-btn">Restore from file…</button>
+            </div>
+            <p class="backup-note">Restoring merges into what's here: items with the same id are replaced, nothing else is deleted. Also accepts exported workflow files.</p>
         </div>
     </div>
 
@@ -252,7 +314,7 @@
                 <button class="close-modal-btn">Close</button>
             </div>
             <div class="profile-tabs-bar">
-                <div id="profile-tabs-list" style="display:flex; gap:6px; align-items:center;"></div>
+                <div id="profile-tabs-list" class="profile-tabs-list"></div>
                 <button id="new-profile-btn" class="new-profile-btn">+ New Profile</button>
             </div>
             <div class="profile-meta-bar" id="profile-meta-bar">
@@ -267,8 +329,8 @@
                     <button id="delete-profile-btn" class="danger-btn mini-btn">Delete</button>
                 </div>
             </div>
-            <p class="text-muted mb-10">Use {{variable_name}} in URL, Headers, Auth, or Body.</p>
-            <div id="env-list" style="max-height: 280px; overflow-y: auto; margin-bottom: 8px;"></div>
+            <p class="text-muted mb-10">Use {{variable_name}} in URL, Headers, Auth, Body or scripts. The lock marks a value as secret: hidden on screen and left out of backups.</p>
+            <div id="env-list" class="kv-list env-list"></div>
             <button id="add-env-btn" class="dashed-add-btn mt-10">+ Add Variable</button>
             <button id="save-env-btn" class="primary-btn full-width-btn mt-15">Save Variables</button>
         </div>
@@ -276,113 +338,89 @@
 
     <div id="chains-modal" class="modal hidden">
         <div class="modal-content chains-modal-content">
-            <!-- Compact Header -->
-            <div class="modal-header chain-modal-header">
+            <!-- Header: title, workflow picker, primary actions -->
+            <div class="chain-modal-header">
                 <div class="chain-header-title-wrap">
                     <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ff6c37" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
                     <h2>Workflows</h2>
                 </div>
+                <div class="chain-selector-bar">
+                    <select id="chain-select" class="chain-select" title="Select workflow" aria-label="Select workflow"></select>
+                    <button id="new-chain-btn" class="outline-btn mini-btn" title="Create new workflow">+ New</button>
+                    <button id="delete-chain-btn" class="outline-btn mini-btn icon-only-btn danger-outline" title="Delete this workflow" aria-label="Delete this workflow">
+                        <svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                    </button>
+                </div>
                 <div class="chain-header-actions">
-                    <button id="run-all-chain-btn" class="primary-btn mini-btn chain-run-btn" title="Run workflow sequence">
+                    <button id="run-all-chain-btn" class="primary-btn mini-btn chain-run-btn" title="Run all enabled steps in order">
                         <svg class="ui-icon" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
                         <span>Run</span>
                     </button>
-                    <button id="toggle-workflow-settings-btn" class="outline-btn mini-btn" title="Workflow settings, auth, duplicate, delete">
-                        <svg class="ui-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-                        <span class="btn-text-hide-mobile">Manage</span>
+                    <button id="toggle-workflow-settings-btn" class="outline-btn mini-btn icon-only-btn" title="Workflow settings: default auth, rename, duplicate, delete" aria-label="Workflow settings">
+                        <svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
                     </button>
-                    <button class="close-modal-btn icon-only-btn" title="Close modal">
+                    <button class="close-modal-btn icon-only-btn" title="Close" aria-label="Close">
                         <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                     </button>
                 </div>
             </div>
 
-            <!-- Single Compact Row: Workflow Selector + New Workflow -->
-            <div class="chain-selector-bar">
-                <div class="chain-select-wrap">
-                    <select id="chain-select" class="chain-select" title="Select workflow pipeline"></select>
-                </div>
-                <button id="new-chain-btn" class="outline-btn mini-btn" title="Create new workflow">+ New</button>
-            </div>
-
-            <!-- Collapsible Workflow Settings Drawer (Toggled by Manage button) -->
+            <!-- Collapsible workflow settings (toggled by the gear button) -->
             <div class="workflow-settings-drawer hidden" id="workflow-settings-drawer">
-                <div class="workflow-drawer-inner">
-                    <div class="workflow-auth-wrap" id="workflow-auth-wrap">
-                        <label class="chain-label" title="All steps automatically inherit this auth unless overridden">Default Auth:</label>
-                        <select id="workflow-auth-type" class="chain-select-mini">
-                            <option value="none">None</option>
-                            <option value="bearer">Bearer Token</option>
-                            <option value="apikey">API Key</option>
-                            <option value="basic">Basic Auth</option>
-                        </select>
-                        <div id="workflow-auth-inputs" class="workflow-auth-inputs"></div>
-                    </div>
-                    <div class="chain-management-btns">
-                        <button id="save-chain-btn" class="outline-btn mini-btn" title="Save workflow changes">Save</button>
-                        <button id="duplicate-chain-btn" class="outline-btn mini-btn" title="Duplicate active workflow">Duplicate</button>
-                        <button id="rename-chain-btn" class="outline-btn mini-btn" title="Rename active workflow">Rename</button>
-                        <button id="reset-sample-chain-btn" class="outline-btn mini-btn" title="Restore default verified sample workflow">Restore Sample</button>
-                        <button id="delete-chain-btn" class="danger-btn mini-btn" title="Delete active workflow">Delete</button>
-                    </div>
+                <div class="workflow-auth-wrap" id="workflow-auth-wrap">
+                    <label class="chain-label" for="workflow-auth-type" title="Steps inherit this auth unless they override it">Default auth</label>
+                    <select id="workflow-auth-type" class="chain-select-mini">
+                        <option value="none">None</option>
+                        <option value="bearer">Bearer Token</option>
+                        <option value="apikey">API Key</option>
+                        <option value="basic">Basic Auth</option>
+                    </select>
+                    <div id="workflow-auth-inputs" class="workflow-auth-inputs"></div>
+                </div>
+                <div class="chain-management-btns">
+                    <button id="rename-chain-btn" class="outline-btn mini-btn">Rename</button>
+                    <button id="duplicate-chain-btn" class="outline-btn mini-btn">Duplicate</button>
+                    <button id="export-chain-btn" class="outline-btn mini-btn" title="Download this workflow as a file">Export</button>
+                    <button id="import-chain-file-btn" class="outline-btn mini-btn" title="Add a workflow from an exported file">Import file</button>
+                    <button id="reset-sample-chain-btn" class="outline-btn mini-btn" title="Restore the built-in sample workflow">Restore sample</button>
                 </div>
             </div>
 
-            <!-- Ultra-slim Status & Variables Ticker Strip -->
+            <!-- Run status + extracted variables -->
             <div class="chain-ribbon" id="chain-ribbon">
                 <div class="chain-ribbon-left">
                     <span id="chain-status-pill" class="badge badge-default">Ready</span>
                     <span id="chain-duration-pill" class="badge badge-default">0ms</span>
-                    <span id="chain-steps-count-pill" class="badge badge-default">0 Steps</span>
+                    <button id="chain-report-btn" class="outline-btn mini-btn hidden" title="Download a report of the last run">Report</button>
                 </div>
                 <div class="chain-vars-preview" id="chain-vars-preview">
-                    <span class="chain-vars-label">Vars:</span>
-                    <div id="chain-vars-chips" class="chain-vars-chips">
-                        <span class="text-muted text-xs">Run to extract variables</span>
-                    </div>
+                    <div id="chain-vars-chips" class="chain-vars-chips"></div>
                 </div>
             </div>
 
-            <!-- Mobile View Navigation Switcher (Steps vs Inspector) -->
-            <div class="chain-mobile-view-nav" id="chain-mobile-view-nav">
-                <button class="chain-mobile-nav-btn active" id="mobile-nav-steps-btn" data-view="master">
-                    <svg class="ui-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
-                    <span>Steps</span>
-                    <span class="tab-badge-counter" id="mobile-steps-count-badge">0</span>
-                </button>
-                <button class="chain-mobile-nav-btn" id="mobile-nav-detail-btn" data-view="detail">
-                    <svg class="ui-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-                    <span id="mobile-detail-nav-label">Step Inspector</span>
-                </button>
-            </div>
-
-            <!-- Two-Pane Master-Detail Split Layout -->
+            <!-- Master (steps) / detail (inspector) layout. On mobile only one pane shows at a time. -->
             <div class="chain-split-layout view-master" id="chain-split-layout">
-                <!-- Left Pane: Master Step Timeline / Sequence -->
                 <aside class="chain-master-pane">
                     <div class="chain-master-top">
-                        <span class="chain-master-title">Steps Sequence</span>
+                        <span class="chain-master-title">Steps <span id="chain-steps-count-pill" class="tab-badge-counter">0</span></span>
                         <div class="chain-master-actions">
-                            <button id="add-chain-step-btn" class="outline-btn mini-btn" title="Add blank step">+ Step</button>
-                            <button id="import-current-as-step-btn" class="outline-btn mini-btn" title="Import current request editor state">
-                                <svg class="ui-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                                <span>Import</span>
-                            </button>
+                            <button id="add-chain-step-btn" class="outline-btn mini-btn" title="Add a blank step">+ Step</button>
+                            <button id="import-current-as-step-btn" class="outline-btn mini-btn" title="Add the request currently open in the editor as a step">Import</button>
                         </div>
                     </div>
                     <div id="chain-master-list" class="chain-master-list"></div>
                 </aside>
 
-                <!-- Right Pane: Detail Inspector for Selected Step -->
-                <section class="chain-detail-pane" id="chain-detail-pane">
-                    <!-- Populated dynamically -->
-                </section>
+                <section class="chain-detail-pane" id="chain-detail-pane"></section>
             </div>
         </div>
     </div>
 
     <script src="./js/core/services.js"></script>
+    <script src="./js/core/script-runner.js"></script>
+    <script src="./js/core/importers.js"></script>
     <script src="./js/ui/components.js"></script>
+    <script src="./js/ui/sortable.js"></script>
     <script src="./js/app.js"></script>
 </body>
 </html>

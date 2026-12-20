@@ -6,12 +6,16 @@
   "type": "module",
   "scripts": {
     "dev": "node src/index.js",
+    "dev:lan": "node src/index.js --lan",
+    "start": "node src/index.js",
     "build": "echo 'No build step required'",
-    "lint": "echo 'No lint issues found'",
-    "start": "node src/index.js"
+    "lint": "node scripts/check-syntax.js",
+    "test": "node --test"
   },
   "dependencies": {
-    "cors": "^2.8.5",
     "express": "^4.18.2"
+  },
+  "engines": {
+    "node": ">=20.3"
   }
 }

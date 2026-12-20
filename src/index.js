@@ -1,24 +1,25 @@
-import express from 'express';
-import cors from 'cors';
-import proxyRoutes from './routes/proxy.routes.js';
+import os from 'node:os';
+import { createApp } from './app.js';
 
-const app = express();
-const PORT = 3000;
+const lanMode = process.argv.includes('--lan');
+const PORT = Number(process.env.PORT) || 3000;
+// Local-only by default. `npm run dev:lan` (or HOST=0.0.0.0) exposes it to your network, e.g. for phone testing.
+const HOST = process.env.HOST || (lanMode ? '0.0.0.0' : '127.0.0.1');
+const TOKEN = process.env.PROXY_TOKEN || '';
+const ALLOWED_HOSTS = (process.env.ALLOWED_HOSTS || '').split(',').map(h => h.trim()).filter(Boolean);
 
-// Middleware
-app.use(cors()); // Crucial: Allows your frontend to bypass browser CORS
-app.use(express.json({ limit: '50mb' })); // Parses incoming JSON payloads up to 50mb
-app.use(express.urlencoded({ extended: true, limit: '50mb' }));
-app.use(express.static('public')); // Serves your UI
+const app = createApp({ allowedHosts: ALLOWED_HOSTS, token: TOKEN });
 
-// Routes
-app.use('/api', proxyRoutes);
+app.listen(PORT, HOST, () => {
+    const exposed = HOST !== '127.0.0.1' && HOST !== 'localhost' && HOST !== '::1';
+    console.log(`API Client Pro running at http://localhost:${PORT}`);
+    if (!exposed) return;
 
-// Health check endpoint
-app.get('/health', (req, res) => {
-    res.json({ status: 'Proxy server is running smoothly' });
-});
-
-app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Server is running on http://0.0.0.0:${PORT}`);
+    Object.values(os.networkInterfaces()).flat()
+        .filter(a => a && a.family === 'IPv4' && !a.internal)
+        .forEach(a => console.log(`  on your network: http://${a.address}:${PORT}`));
+    if (!TOKEN) {
+        console.warn('Warning: reachable from your network without a token. Anyone on it can send requests through this proxy.');
+        console.warn('Set PROXY_TOKEN=<secret> to require a token.');
+    }
 });

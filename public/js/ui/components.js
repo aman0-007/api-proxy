@@ -13,23 +13,27 @@ window.Dialog = {
     createOverlay() {
         const overlay = document.createElement('div'); overlay.className = 'custom-dialog-overlay'; document.body.appendChild(overlay); return overlay;
     },
-    confirm(message) {
+    // options: { detail, confirmText, danger } (destructive red button by default)
+    confirm(message, { detail = '', confirmText = 'Proceed', danger = true } = {}) {
         return new Promise((resolve) => {
             const overlay = this.createOverlay();
-            overlay.innerHTML = `<div class="custom-dialog"><h3>${message}</h3><div class="dialog-actions"><button class="dialog-btn dialog-cancel">Cancel</button><button class="dialog-btn dialog-confirm" style="background:#b71c1c;">Proceed</button></div></div>`;
+            overlay.innerHTML = `<div class="custom-dialog"><h3>${DOM.escapeHTML(message)}</h3>${detail ? `<p class="dialog-detail">${DOM.escapeHTML(detail)}</p>` : ''}<div class="dialog-actions"><button class="dialog-btn dialog-cancel">Cancel</button><button class="dialog-btn dialog-confirm${danger ? ' is-danger' : ''}">${DOM.escapeHTML(confirmText)}</button></div></div>`;
             const close = (val) => { overlay.remove(); resolve(val); };
             overlay.querySelector('.dialog-cancel').onclick = () => close(false);
             overlay.addEventListener('click', (e) => { if(e.target === overlay) close(false); });
             overlay.querySelector('.dialog-confirm').onclick = () => close(true);
         });
     },
-    prompt(title, defaultValue = '', placeholder = '') {
+    // suggestions: optional list offered as you type (e.g. existing folder names)
+    prompt(title, defaultValue = '', placeholder = '', suggestions = []) {
         return new Promise((resolve) => {
             const overlay = this.createOverlay();
+            const listId = suggestions.length ? `prompt-suggest-${Date.now()}` : '';
             overlay.innerHTML = `
                 <div class="custom-dialog">
-                    <h3>${title}</h3>
-                    <input type="text" id="dialog-prompt-input" value="${defaultValue}" placeholder="${placeholder}" autocomplete="off" />
+                    <h3>${DOM.escapeHTML(title)}</h3>
+                    <input type="text" id="dialog-prompt-input" value="${DOM.escapeHTML(defaultValue)}" placeholder="${DOM.escapeHTML(placeholder)}" autocomplete="off" ${listId ? `list="${listId}"` : ''} />
+                    ${listId ? `<datalist id="${listId}">${suggestions.map(v => `<option value="${DOM.escapeHTML(v)}"></option>`).join('')}</datalist>` : ''}
                     <div class="dialog-actions">
                         <button class="dialog-btn dialog-cancel">Cancel</button>
                         <button class="dialog-btn dialog-confirm">Confirm</button>
@@ -50,6 +54,7 @@ window.Dialog = {
                     e.preventDefault();
                     close(input.value.trim());
                 } else if (e.key === 'Escape') {
+                    e.stopPropagation(); // don't also close the modal underneath
                     close(null);
                 }
             });
@@ -58,15 +63,15 @@ window.Dialog = {
     saveRequestDialog(existingFolders = [], defaultFolder = '', defaultName = '', isUpdate = false) {
         return new Promise((resolve) => {
             const overlay = this.createOverlay();
-            const folderChips = existingFolders.map(f => `<span class="folder-chip">${f}</span>`).join('');
+            const folderChips = existingFolders.map(f => `<span class="folder-chip">${DOM.escapeHTML(f)}</span>`).join('');
             overlay.innerHTML = `
                 <div class="custom-dialog">
                     <h3>${isUpdate ? 'Save Request' : 'Save as New Request'}</h3>
                     <label style="font-size:12px; color:#8c90a4;">Collection / Folder</label>
-                    <input type="text" id="dialog-folder" placeholder="e.g., Stripe API" value="${defaultFolder}" autocomplete="off" />
+                    <input type="text" id="dialog-folder" placeholder="e.g., Stripe API" value="${DOM.escapeHTML(defaultFolder)}" autocomplete="off" />
                     <div class="folder-chips">${folderChips}</div>
                     <label style="font-size:12px; color:#8c90a4;">Request Name</label>
-                    <input type="text" id="dialog-name" placeholder="e.g., Get User Data" value="${defaultName}" autocomplete="off" style="margin-bottom:5px;" />
+                    <input type="text" id="dialog-name" placeholder="e.g., Get User Data" value="${DOM.escapeHTML(defaultName)}" autocomplete="off" style="margin-bottom:5px;" />
                     <div class="dialog-actions" style="margin-top:20px; flex-wrap:wrap; gap:10px; justify-content:flex-end;">
                         <button class="dialog-btn dialog-cancel">Cancel</button>
                         ${isUpdate ? `<button class="dialog-btn dialog-update" style="background:#007acc; color:#fff;">Update Current</button>` : ''}
@@ -114,10 +119,29 @@ window.Exporter = {
         const a = document.createElement('a'); a.href = url; a.download = customFilename || `export_${Date.now()}.${format === 'auto' ? 'txt' : format}`;
         a.click(); URL.revokeObjectURL(url); Toast.show("Export successful!", "success");
     },
-    importJSON(callback) {
-        const input = document.createElement('input'); input.type = 'file'; input.accept = '.json';
+    // Pick a file and get its text: pickFile('.json,.yaml', (text, file) => …)
+    pickFile(accept, callback) {
+        const input = document.createElement('input'); input.type = 'file'; input.accept = accept;
+        input.hidden = true;
+        document.body.appendChild(input);
+        window.addEventListener('focus', () => setTimeout(() => input.remove(), 1000), { once: true });
         input.onchange = (e) => {
-            const file = e.target.files[0]; if (!file) return;
+            const file = e.target.files[0]; input.remove(); if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (event) => callback(String(event.target.result), file);
+            reader.onerror = () => Toast.show('Could not read the file', 'error');
+            reader.readAsText(file);
+        };
+        input.click();
+    },
+    importJSON(callback) {
+        // Attached (hidden) because some browsers don't fire change on a detached file input
+        const input = document.createElement('input'); input.type = 'file'; input.accept = '.json,application/json';
+        input.hidden = true;
+        document.body.appendChild(input);
+        window.addEventListener('focus', () => setTimeout(() => input.remove(), 1000), { once: true });
+        input.onchange = (e) => {
+            const file = e.target.files[0]; input.remove(); if (!file) return;
             const reader = new FileReader();
             reader.onload = (event) => { try { callback(JSON.parse(event.target.result)); } catch (err) { Toast.show("Invalid JSON file", "error"); } };
             reader.readAsText(file);
@@ -127,7 +151,7 @@ window.Exporter = {
 };
 
 window.Snippets = {
-    show(state) {
+    generate(state) {
         let targetUrl = state.url || '';
         const params = { ...(state.params || {}) };
         const headers = { ...(state.headers || {}) };
@@ -138,7 +162,7 @@ window.Snippets = {
             const prefix = state.authPrefix ? state.authPrefix.trim() : 'Bearer';
             headers['Authorization'] = `${prefix} ${state.authToken.trim()}`;
         } else if (state.authType === 'basic' && (state.authUser || state.authPass)) {
-            headers['Authorization'] = 'Basic ' + btoa(`${state.authUser || ''}:${state.authPass || ''}`);
+            headers['Authorization'] = 'Basic ' + encodeBasicAuth(state.authUser || '', state.authPass || '');
         } else if (state.authType === 'apikey' && state.apiKeyName) {
             const keyName = state.apiKeyName.trim();
             const keyVal = state.apiKeyValue || '';
@@ -158,7 +182,8 @@ window.Snippets = {
 
         const generators = {
             curl: () => {
-                let code = `curl -X ${method} "${targetUrl}"`;
+                // Match the proxy's behaviour: it follows redirects unless turned off in request settings
+                let code = `curl${state.followRedirects !== false ? ' -L' : ''}${Number(state.timeoutSec) > 0 ? ` --max-time ${Number(state.timeoutSec)}` : ''} -X ${method} "${targetUrl}"`;
                 Object.entries(headers).forEach(([k, v]) => {
                     code += ` \\\n  -H "${k}: ${String(v).replace(/"/g, '\\"')}"`;
                 });
@@ -324,52 +349,71 @@ window.Snippets = {
             }
         };
 
+        return generators;
+    },
+
+    show(state) {
+        const LANGS = { curl: 'cURL', fetch: 'JavaScript (Fetch)', axios: 'Node.js (Axios)', python: 'Python (requests)', go: 'Go (net/http)' };
+        const envName = StorageService.getProfilesData().activeProfile;
         const overlay = Dialog.createOverlay();
         overlay.innerHTML = `
-            <div class="custom-dialog" style="max-width: 680px; width: 95%;">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 12px;">
-                    <h3 style="margin-bottom:0;">Code Snippets</h3>
-                    <div style="display:flex; gap: 8px; align-items:center;">
-                        <select id="snippet-lang" style="background:#121318; border:1px solid #3e4152; color:#fff; padding:6px 10px; font-size:12px; border-radius:4px; outline:none;">
-                            <option value="curl">cURL</option>
-                            <option value="fetch">JavaScript (Fetch)</option>
-                            <option value="axios">Node.js (Axios)</option>
-                            <option value="python">Python (requests)</option>
-                            <option value="go">Go (net/http)</option>
-                        </select>
-                        <button id="copy-code-btn" class="primary-btn" style="padding:6px 12px; font-size:12px;">Copy</button>
-                    </div>
+            <div class="custom-dialog snippet-dialog">
+                <div class="snippet-head">
+                    <h3>Code snippet</h3>
+                    <select id="snippet-lang" class="snippet-lang" aria-label="Language">
+                        ${Object.entries(LANGS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}
+                    </select>
                 </div>
-                <pre id="code-snippet-pre" style="white-space:pre-wrap; word-wrap:break-word; background:#121318; padding:14px; border-radius:6px; color:#a6e22e; font-size:12px; line-height:1.5; max-height:360px; overflow-y:auto; border:1px solid #2e303d; margin-bottom:15px;">${generators.curl()}</pre>
-                <div class="dialog-actions"><button class="dialog-btn dialog-cancel">Close</button></div>
+                <label class="snippet-resolve">
+                    <input type="checkbox" id="snippet-resolve" />
+                    <span>Fill in variables from <strong>${DOM.escapeHTML(envName || 'environment')}</strong></span>
+                </label>
+                <pre id="code-snippet-pre" class="snippet-pre"></pre>
+                <div class="dialog-actions">
+                    <button class="dialog-btn dialog-cancel">Close</button>
+                    <button id="copy-code-btn" class="dialog-btn dialog-confirm">Copy</button>
+                </div>
             </div>`;
         const pre = overlay.querySelector('#code-snippet-pre');
         const langSelect = overlay.querySelector('#snippet-lang');
-        langSelect.addEventListener('change', (e) => {
-            pre.textContent = generators[e.target.value] ? generators[e.target.value]() : '';
-        });
+        const resolveChk = overlay.querySelector('#snippet-resolve');
+        const render = () => {
+            const source = resolveChk.checked ? StorageService.applyEnvDeep(state) : state;
+            pre.textContent = this.generate(source)[langSelect.value]();
+        };
+        langSelect.addEventListener('change', render);
+        resolveChk.addEventListener('change', render);
+        render();
         overlay.querySelector('.dialog-cancel').onclick = () => overlay.remove();
+        overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.remove(); });
         overlay.querySelector('#copy-code-btn').onclick = async () => {
-            try {
-                if (navigator.clipboard && navigator.clipboard.writeText) {
-                    await navigator.clipboard.writeText(pre.textContent);
-                } else {
-                    const temp = document.createElement('textarea');
-                    temp.value = pre.textContent;
-                    document.body.appendChild(temp);
-                    temp.select();
-                    document.execCommand('copy');
-                    temp.remove();
-                }
-                Toast.show("Code snippet copied to clipboard!");
-            } catch (err) {
-                Toast.show("Failed to copy", "error");
-            }
+            const ok = await DOM.copyText(pre.textContent);
+            Toast.show(ok ? 'Code snippet copied' : 'Failed to copy', ok ? 'success' : 'error');
         };
     }
 };
 
 window.DOM = {
+    // Clipboard API is missing on plain-http LAN origins, so fall back to execCommand
+    async copyText(text) {
+        try {
+            if (navigator.clipboard && window.isSecureContext) {
+                await navigator.clipboard.writeText(text);
+                return true;
+            }
+            const temp = document.createElement('textarea');
+            temp.value = text;
+            temp.style.position = 'fixed';
+            temp.style.opacity = '0';
+            document.body.appendChild(temp);
+            temp.select();
+            const ok = document.execCommand('copy');
+            temp.remove();
+            return ok;
+        } catch (e) {
+            return false;
+        }
+    },
     initDropdowns() {
         document.querySelectorAll('.custom-dropdown').forEach(dropdown => {
             const selected = dropdown.querySelector('.dropdown-selected');
@@ -491,16 +535,16 @@ window.DOM = {
                 <input type="checkbox" class="row-toggle" ${enabled ? 'checked' : ''} />
             </label>
             <input type="text" class="h-key fd-key" placeholder="Field Name" value="${DOM.escapeHTML(initialKey)}" />
-            <select class="fd-type-select" style="background:#1c1d24; border:1px solid #2e303d; color:#8c90a4; border-radius:4px; font-size:12px; padding:6px 8px; outline:none;">
+            <select class="fd-type-select" aria-label="Field type">
                 <option value="text" ${type === 'text' ? 'selected' : ''}>Text</option>
                 <option value="file" ${type === 'file' ? 'selected' : ''}>File</option>
             </select>
-            <div class="fd-val-container" style="flex:1; display:flex; align-items:center; min-width:0;">
+            <div class="fd-val-container">
                 <input type="text" class="h-val fd-text-input ${type === 'file' ? 'hidden' : ''}" placeholder="Field Value" value="${type === 'text' ? DOM.escapeHTML(initialVal) : ''}" />
-                <div class="fd-file-controls ${type === 'text' ? 'hidden' : ''}" style="display:flex; align-items:center; gap:6px; width:100%;">
+                <div class="fd-file-controls ${type === 'text' ? 'hidden' : ''}">
                     <input type="file" class="fd-file-input hidden" />
-                    <button type="button" class="outline-btn mini-btn fd-choose-btn" style="white-space:nowrap;">Choose File</button>
-                    <span class="fd-file-label" style="font-size:12px; color:#64b5f6; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:140px;">${filename ? DOM.escapeHTML(filename) : 'No file chosen'}</span>
+                    <button type="button" class="toolbar-btn fd-choose-btn">Choose file</button>
+                    <span class="fd-file-label">${filename ? DOM.escapeHTML(filename) : 'No file chosen'}</span>
                 </div>
             </div>
             <button class="remove-btn" title="Remove field">×</button>
@@ -524,10 +568,8 @@ window.DOM = {
             if (isFile) {
                 textInput.classList.add('hidden');
                 fileControls.classList.remove('hidden');
-                fileControls.style.display = 'flex';
             } else {
                 fileControls.classList.add('hidden');
-                fileControls.style.display = 'none';
                 textInput.classList.remove('hidden');
             }
         });
@@ -608,5 +650,318 @@ window.TokenHelper = {
         } catch (e) {
             return null;
         }
+    }
+};
+
+
+// ---------------------------------------------------------------------------
+// {{variable}} autocomplete for any text input / textarea inside `root`.
+// Opens while typing after "{{", filters as you type; ↑/↓ to move, Enter/Tab to insert, Esc to close.
+// getVars() returns [{ name, value?, source? }].
+// ---------------------------------------------------------------------------
+window.VarAutocomplete = {
+    menu: null,
+    state: null, // { input, start, items, active }
+
+    attach(root, getVars) {
+        if (!root) return;
+        const isTextField = (el) => el && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && /^(text|search|url)$/.test(el.type)));
+        root.addEventListener('input', (e) => {
+            if (isTextField(e.target)) this.update(e.target, getVars);
+        });
+        root.addEventListener('keydown', (e) => this.onKeydown(e));
+        root.addEventListener('focusout', () => setTimeout(() => {
+            if (this.state && document.activeElement !== this.state.input) this.close();
+        }, 0));
+    },
+
+    update(input, getVars) {
+        const before = input.value.slice(0, input.selectionStart ?? input.value.length);
+        const match = before.match(/\{\{\s*([\w.-]*)$/);
+        if (!match) return this.close();
+        const query = match[1].toLowerCase();
+        const items = getVars()
+            .filter(v => v.name.toLowerCase().includes(query))
+            .sort((a, b) => Number(b.name.toLowerCase().startsWith(query)) - Number(a.name.toLowerCase().startsWith(query)));
+        if (!items.length) return this.close();
+        this.state = { input, start: match.index, items, active: 0 };
+        this.render();
+    },
+
+    render() {
+        if (!this.menu) {
+            this.menu = document.createElement('div');
+            this.menu.className = 'var-suggest';
+            this.menu.setAttribute('role', 'listbox');
+            // Keep focus in the field while clicking a suggestion
+            this.menu.addEventListener('pointerdown', (e) => e.preventDefault());
+            this.menu.addEventListener('click', (e) => {
+                const item = e.target.closest('.var-suggest-item');
+                if (item) this.insert(Number(item.dataset.index));
+            });
+        }
+        const { input, items, active } = this.state;
+        this.menu.innerHTML = items.slice(0, 50).map((v, i) => `
+            <div class="var-suggest-item${i === active ? ' active' : ''}" role="option" data-index="${i}">
+                <span class="var-suggest-name">{{${DOM.escapeHTML(v.name)}}}</span>
+                ${v.value !== undefined ? `<span class="var-suggest-value">${DOM.escapeHTML(String(v.value).slice(0, 40)) || '<em>empty</em>'}</span>` : ''}
+                ${v.source ? `<span class="var-suggest-source">${DOM.escapeHTML(v.source)}</span>` : ''}
+            </div>`).join('');
+        if (!this.menu.isConnected) document.body.appendChild(this.menu);
+
+        const rect = input.getBoundingClientRect();
+        const width = Math.min(Math.max(rect.width, 240), 360, window.innerWidth - 16);
+        this.menu.style.width = `${width}px`;
+        this.menu.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - width - 8))}px`;
+        const below = window.innerHeight - rect.bottom;
+        if (below < 180 && rect.top > below) {
+            this.menu.style.top = '';
+            this.menu.style.bottom = `${window.innerHeight - rect.top + 4}px`;
+        } else {
+            this.menu.style.bottom = '';
+            this.menu.style.top = `${rect.bottom + 4}px`;
+        }
+        this.menu.querySelector('.active')?.scrollIntoView({ block: 'nearest' });
+    },
+
+    onKeydown(e) {
+        if (!this.state || e.target !== this.state.input) return;
+        const count = Math.min(this.state.items.length, 50);
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            this.state.active = (this.state.active + (e.key === 'ArrowDown' ? 1 : count - 1)) % count;
+            this.render();
+        } else if (e.key === 'Enter' || e.key === 'Tab') {
+            e.preventDefault();
+            e.stopPropagation();
+            this.insert(this.state.active);
+        } else if (e.key === 'Escape') {
+            e.stopPropagation();
+            this.close();
+        }
+    },
+
+    insert(index) {
+        const { input, start, items } = this.state;
+        const name = items[index]?.name;
+        if (!name) return this.close();
+        const cursor = input.selectionStart ?? input.value.length;
+        let after = input.value.slice(cursor);
+        // Typing "{{" in some fields is followed by an auto-closed or existing "}}": don't double it
+        after = after.replace(/^[\w.-]*\s*\}\}/, '');
+        const insertion = `{{${name}}}`;
+        input.value = input.value.slice(0, start) + insertion + after;
+        input.selectionStart = input.selectionEnd = start + insertion.length;
+        this.close();
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.focus();
+    },
+
+    close() {
+        this.state = null;
+        this.menu?.remove();
+    }
+};
+window.addEventListener('resize', () => VarAutocomplete.close());
+document.addEventListener('scroll', () => VarAutocomplete.close(), true);
+
+// ---------------------------------------------------------------------------
+// Collapsible JSON tree. Nodes deeper than `openDepth` are built lazily when first opened.
+// ---------------------------------------------------------------------------
+window.JsonTree = {
+    build(data, openDepth = 2) {
+        const root = document.createElement('div');
+        root.className = 'json-tree';
+        root.appendChild(this.node(data, null, 0, openDepth));
+        return root;
+    },
+
+    // Build every lazy node (used by search, so matches inside closed nodes are found)
+    buildAll(root) {
+        let pending;
+        while ((pending = root.querySelectorAll('details[data-lazy]')).length) {
+            pending.forEach(d => this.fill(d));
+        }
+    },
+
+    span(cls, text) {
+        const el = document.createElement('span');
+        el.className = cls;
+        el.textContent = text;
+        return el;
+    },
+
+    keyLabel(key, row) {
+        if (key === null) return;
+        row.appendChild(this.span(typeof key === 'number' ? 'jt-index' : 'jt-key', typeof key === 'number' ? String(key) : JSON.stringify(key)));
+        row.appendChild(this.span('jt-punct', ': '));
+    },
+
+    node(value, key, depth, openDepth) {
+        if (value === null || typeof value !== 'object') {
+            const row = document.createElement('div');
+            row.className = 'jt-row';
+            this.keyLabel(key, row);
+            const type = value === null ? 'null' : typeof value;
+            row.appendChild(this.span(`jt-${type}`, type === 'string' ? JSON.stringify(value) : String(value)));
+            return row;
+        }
+        const isArray = Array.isArray(value);
+        const size = isArray ? value.length : Object.keys(value).length;
+        const details = document.createElement('details');
+        details.className = 'jt-branch';
+        const summary = document.createElement('summary');
+        this.keyLabel(key, summary);
+        summary.appendChild(this.span('jt-punct', isArray ? '[' : '{'));
+        summary.appendChild(this.span('jt-meta', size === 0 ? '' : ` ${size} ${isArray ? (size === 1 ? 'item' : 'items') : (size === 1 ? 'key' : 'keys')} `));
+        summary.appendChild(this.span('jt-punct', isArray ? ']' : '}'));
+        details.appendChild(summary);
+        details._value = value;
+        details._depth = depth;
+        details._openDepth = openDepth;
+        if (size === 0) {
+            details.classList.add('jt-empty');
+        } else if (depth < openDepth) {
+            details.open = true;
+            this.fill(details);
+        } else {
+            details.dataset.lazy = '1';
+            details.addEventListener('toggle', () => { if (details.open) this.fill(details); }, { once: true });
+        }
+        return details;
+    },
+
+    fill(details) {
+        if (!details.dataset.lazy && details.querySelector(':scope > .jt-children')) return;
+        delete details.dataset.lazy;
+        const children = document.createElement('div');
+        children.className = 'jt-children';
+        const value = details._value;
+        const entries = Array.isArray(value) ? value.map((v, i) => [i, v]) : Object.entries(value);
+        for (const [k, v] of entries) children.appendChild(this.node(v, k, details._depth + 1, details._openDepth));
+        details.appendChild(children);
+    }
+};
+
+// ---------------------------------------------------------------------------
+// Find-in-text: wraps matches in <mark class="find-hit"> inside a container.
+// ---------------------------------------------------------------------------
+window.TextFinder = {
+    MAX_HITS: 2000,
+
+    clear(root) {
+        root.querySelectorAll('mark.find-hit').forEach(m => m.replaceWith(document.createTextNode(m.textContent)));
+        root.normalize();
+    },
+
+    // Returns the list of <mark> elements, in document order
+    highlight(root, query) {
+        this.clear(root);
+        if (!query) return [];
+        const needle = query.toLowerCase();
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        const textNodes = [];
+        while (walker.nextNode()) textNodes.push(walker.currentNode);
+        const hits = [];
+        for (const node of textNodes) {
+            const text = node.nodeValue;
+            const lower = text.toLowerCase();
+            let idx = lower.indexOf(needle);
+            if (idx === -1) continue;
+            const frag = document.createDocumentFragment();
+            let last = 0;
+            while (idx !== -1 && hits.length < this.MAX_HITS) {
+                frag.appendChild(document.createTextNode(text.slice(last, idx)));
+                const mark = document.createElement('mark');
+                mark.className = 'find-hit';
+                mark.textContent = text.slice(idx, idx + needle.length);
+                frag.appendChild(mark);
+                hits.push(mark);
+                last = idx + needle.length;
+                idx = lower.indexOf(needle, last);
+            }
+            frag.appendChild(document.createTextNode(text.slice(last)));
+            node.replaceWith(frag);
+            if (hits.length >= this.MAX_HITS) break;
+        }
+        return hits;
+    }
+};
+
+
+// ---------------------------------------------------------------------------
+// Small popover menu: Menu.open(anchorEl, [{ label, onClick, danger }, 'separator', …])
+// ---------------------------------------------------------------------------
+window.Menu = {
+    el: null,
+    cleanup: null,
+
+    open(anchor, items) {
+        this.close();
+        const menu = document.createElement('div');
+        menu.className = 'popover-menu';
+        menu.setAttribute('role', 'menu');
+        items.forEach(item => {
+            if (item === 'separator') {
+                menu.appendChild(Object.assign(document.createElement('div'), { className: 'popover-sep' }));
+                return;
+            }
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `popover-item${item.danger ? ' danger' : ''}`;
+            btn.setAttribute('role', 'menuitem');
+            btn.textContent = item.label;
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.close();
+                item.onClick();
+            });
+            menu.appendChild(btn);
+        });
+        document.body.appendChild(menu);
+
+        const r = anchor.getBoundingClientRect();
+        const w = menu.offsetWidth, h = menu.offsetHeight;
+        menu.style.left = `${Math.max(8, Math.min(r.right - w, window.innerWidth - w - 8))}px`;
+        menu.style.top = `${r.bottom + 4 + h > window.innerHeight - 8 ? Math.max(8, r.top - h - 4) : r.bottom + 4}px`;
+        menu.querySelector('button')?.focus({ preventScroll: true });
+
+        const onDown = (e) => { if (!menu.contains(e.target) && e.target !== anchor && !anchor.contains(e.target)) this.close(); };
+        const onKey = (e) => {
+            if (e.key === 'Escape') { e.stopPropagation(); this.close(); anchor.focus?.(); }
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                const btns = [...menu.querySelectorAll('button')];
+                const i = btns.indexOf(document.activeElement);
+                btns[(i + (e.key === 'ArrowDown' ? 1 : btns.length - 1)) % btns.length]?.focus();
+            }
+        };
+        const onScroll = (e) => { if (!menu.contains(e.target)) this.close(); };
+        document.addEventListener('pointerdown', onDown, true);
+        document.addEventListener('keydown', onKey, true);
+        window.addEventListener('resize', onScroll);
+        document.addEventListener('scroll', onScroll, true);
+        this.el = menu;
+        this.cleanup = () => {
+            document.removeEventListener('pointerdown', onDown, true);
+            document.removeEventListener('keydown', onKey, true);
+            window.removeEventListener('resize', onScroll);
+            document.removeEventListener('scroll', onScroll, true);
+        };
+    },
+
+    // Toggle: clicking the same anchor again closes the menu
+    toggle(anchor, items) {
+        if (this.el && this.anchor === anchor) return this.close();
+        this.open(anchor, items);
+        this.anchor = anchor;
+    },
+
+    close() {
+        this.cleanup?.();
+        this.cleanup = null;
+        this.el?.remove();
+        this.el = null;
+        this.anchor = null;
     }
 };

@@ -36,14 +36,11 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             const isBody = btn.dataset.respTab === 'resp-tab-body';
-            const formatSelector = document.getElementById('response-format-selector');
-            const headersMeta = document.getElementById('response-headers-meta');
-            if (formatSelector) {
-                formatSelector.style.display = isBody ? 'flex' : 'none';
-            }
-            if (headersMeta) {
-                headersMeta.style.display = isBody ? 'none' : 'flex';
-            }
+            const isHeaders = btn.dataset.respTab === 'resp-tab-headers';
+            document.getElementById('response-format-selector').style.display = isBody ? 'flex' : 'none';
+            document.getElementById('response-headers-meta').style.display = isHeaders ? 'flex' : 'none';
+            document.getElementById('resp-search-btn')?.classList.toggle('hidden', !isBody);
+            document.querySelector('.response-actions')?.classList.toggle('hidden', !isBody && !isHeaders);
         });
     });
 
@@ -183,16 +180,12 @@ document.addEventListener('DOMContentLoaded', () => {
         if (type === 'bearer') {
             container.innerHTML = `
                 <div class="auth-sub-container">
-                    <label class="auth-field-label">Bearer Token</label>
-                    <div class="input-row" style="margin-bottom:6px;">
-                        <input type="text" id="auth-bearer-token" placeholder="Paste Token (supports {{variable}})..." value="${DOM.escapeHTML(authData.authToken || '')}" />
-                    </div>
-                    <div class="input-row" style="align-items:center; gap:8px;">
-                        <span style="font-size:12px; color:#8c90a4;">Prefix:</span>
-                        <input type="text" id="auth-bearer-prefix" placeholder="Bearer" value="${DOM.escapeHTML(authData.authPrefix || 'Bearer')}" style="max-width:110px; padding:6px 10px; font-size:12px;" />
+                    <div class="auth-grid">
+                        <div class="auth-field narrow"><label class="auth-field-label" for="auth-bearer-prefix">Prefix</label><input type="text" id="auth-bearer-prefix" placeholder="Bearer" value="${DOM.escapeHTML(authData.authPrefix || 'Bearer')}" autocapitalize="off" /></div>
+                        <div class="auth-field"><label class="auth-field-label" for="auth-bearer-token">Token</label><input type="text" id="auth-bearer-token" placeholder="Paste token or {{variable}}" value="${DOM.escapeHTML(authData.authToken || '')}" autocapitalize="off" spellcheck="false" /></div>
                     </div>
                     <div class="auth-token-helpers">
-                        <button type="button" id="auth-strip-bearer-btn" class="outline-btn mini-btn" title="Remove 'Bearer ' prefix if present">Clean "Bearer "</button>
+                        <button type="button" id="auth-strip-bearer-btn" class="outline-btn mini-btn" title="Remove a pasted 'Bearer ' prefix">Strip "Bearer"</button>
                         <button type="button" id="auth-inspect-jwt-btn" class="outline-btn mini-btn" title="Inspect & Decode JWT Claims">Inspect JWT</button>
                         <button type="button" id="auth-clear-token-btn" class="outline-btn mini-btn" title="Clear token">Clear</button>
                     </div>
@@ -262,22 +255,17 @@ document.addEventListener('DOMContentLoaded', () => {
             const currentAddTo = authData.apiKeyAddTo || 'header';
             container.innerHTML = `
                 <div class="auth-sub-container">
-                    <label class="auth-field-label">API Key Configuration</label>
-                    <div class="input-row">
-                        <input type="text" id="auth-api-key-name" placeholder="Key (e.g. X-API-Key or api_key)" value="${DOM.escapeHTML(authData.apiKeyName || 'X-API-Key')}" />
-                        <input type="text" id="auth-api-key-val" placeholder="Value (e.g. {{api_key}})" value="${DOM.escapeHTML(authData.apiKeyValue || '')}" />
+                    <div class="auth-grid">
+                        <div class="auth-field"><label class="auth-field-label" for="auth-api-key-name">Key</label><input type="text" id="auth-api-key-name" placeholder="X-API-Key" value="${DOM.escapeHTML(authData.apiKeyName || 'X-API-Key')}" autocapitalize="off" /></div>
+                        <div class="auth-field"><label class="auth-field-label" for="auth-api-key-val">Value</label><input type="text" id="auth-api-key-val" placeholder="{{api_key}}" value="${DOM.escapeHTML(authData.apiKeyValue || '')}" autocapitalize="off" spellcheck="false" /></div>
                     </div>
-                    <div style="margin-top:10px; margin-bottom:8px;">
-                        <span class="auth-field-label" style="display:inline-block; margin-right:10px;">Add To:</span>
-                        <label class="auth-radio-label" style="margin-right:14px;">
-                            <input type="radio" name="api-key-add-to" value="header" ${currentAddTo === 'header' ? 'checked' : ''} /> Header
-                        </label>
-                        <label class="auth-radio-label">
-                            <input type="radio" name="api-key-add-to" value="query" ${currentAddTo === 'query' ? 'checked' : ''} /> Query Params
-                        </label>
+                    <div class="auth-radio-row">
+                        <span class="auth-field-label">Send in</span>
+                        <label class="auth-radio-label"><input type="radio" name="api-key-add-to" value="header" ${currentAddTo === 'header' ? 'checked' : ''} /> Header</label>
+                        <label class="auth-radio-label"><input type="radio" name="api-key-add-to" value="query" ${currentAddTo === 'query' ? 'checked' : ''} /> Query param</label>
                     </div>
                     <div class="auth-token-helpers">
-                        <span style="font-size:11px; color:#8c90a4; align-self:center;">Presets:</span>
+                        <span class="auth-field-label">Presets</span>
                         <button type="button" class="outline-btn mini-btn preset-x-key">X-API-Key</button>
                         <button type="button" class="outline-btn mini-btn preset-query-key">api_key (Query)</button>
                         <button type="button" class="outline-btn mini-btn preset-auth-header">Authorization</button>
@@ -301,13 +289,12 @@ document.addEventListener('DOMContentLoaded', () => {
         } else if (type === 'basic') {
             container.innerHTML = `
                 <div class="auth-sub-container">
-                    <label class="auth-field-label">Basic Credentials</label>
-                    <div class="input-row">
-                        <input type="text" id="auth-basic-user" placeholder="Username" value="${DOM.escapeHTML(authData.authUser || '')}" />
-                    </div>
-                    <div class="input-row">
-                        <input type="password" id="auth-basic-pass" placeholder="Password" value="${DOM.escapeHTML(authData.authPass || '')}" />
-                        <button type="button" id="toggle-basic-pass-btn" class="outline-btn mini-btn" style="white-space:nowrap;">Show</button>
+                    <div class="auth-grid">
+                        <div class="auth-field"><label class="auth-field-label" for="auth-basic-user">Username</label><input type="text" id="auth-basic-user" placeholder="Username" value="${DOM.escapeHTML(authData.authUser || '')}" autocapitalize="off" /></div>
+                        <div class="auth-field"><label class="auth-field-label" for="auth-basic-pass">Password</label><div class="password-wrap">
+                            <input type="password" id="auth-basic-pass" placeholder="Password" value="${DOM.escapeHTML(authData.authPass || '')}" />
+                            <button type="button" id="toggle-basic-pass-btn" class="outline-btn mini-btn">Show</button>
+                        </div></div>
                     </div>
                 </div>
             `;
@@ -336,11 +323,46 @@ document.addEventListener('DOMContentLoaded', () => {
     // Dynamic Rows Event Listeners with toggle checkboxes
     document.getElementById('add-param-btn').addEventListener('click', () => DOM.addRow('params-list', 'Param Key', 'Value', '', '', true, true));
     document.getElementById('add-header-btn').addEventListener('click', () => DOM.addRow('headers-list', 'Header Key', 'Value', '', '', true, true));
-    document.getElementById('add-env-btn').addEventListener('click', () => DOM.addRow('env-list', 'VARIABLE_NAME', 'Value', '', '', true, false));
-    document.addEventListener('click', (e) => { if (e.target.classList.contains('remove-btn')) e.target.parentElement.remove(); });
+    document.getElementById('add-env-btn').addEventListener('click', () => addEnvRow().querySelector('.h-key').focus());
+    document.addEventListener('click', (e) => {
+        if (!e.target.classList.contains('remove-btn')) return;
+        e.target.closest('.input-row').remove();
+        updateTabCounts();
+    });
 
-    // Modals Handling
-    document.querySelectorAll('.close-modal-btn').forEach(btn => btn.addEventListener('click', (e) => e.target.closest('.modal').classList.add('hidden')));
+    // Show how many enabled params / headers a request has on their tabs
+    const updateTabCounts = () => {
+        [['params-list', 'params-count'], ['headers-list', 'headers-count']].forEach(([listId, badgeId]) => {
+            const n = Object.keys(DOM.getRowData(listId)).length;
+            const badge = document.getElementById(badgeId);
+            badge.textContent = n;
+            badge.classList.toggle('hidden', n === 0);
+        });
+    };
+    ['params-list', 'headers-list'].forEach(id => {
+        const list = document.getElementById(id);
+        list.addEventListener('input', updateTabCounts);
+        list.addEventListener('change', updateTabCounts);
+    });
+
+    // Modals Handling (currentTarget: the close buttons contain SVG children)
+    document.querySelectorAll('.close-modal-btn').forEach(btn => btn.addEventListener('click', (e) => e.currentTarget.closest('.modal').classList.add('hidden')));
+    // Escape closes the topmost dialog, otherwise any open modal
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        const overlays = document.querySelectorAll('.custom-dialog-overlay');
+        if (overlays.length) {
+            const top = overlays[overlays.length - 1];
+            // Prompt dialogs handle Escape themselves; others cancel so pending promises resolve
+            if (!top.querySelector('#dialog-prompt-input')) {
+                const cancel = top.querySelector('.dialog-cancel');
+                if (cancel) cancel.click(); else top.remove();
+            }
+            return;
+        }
+        document.querySelectorAll('.var-autocomplete-menu').forEach(el => el.remove());
+        document.querySelectorAll('.modal:not(.hidden)').forEach(m => m.classList.add('hidden'));
+    });
     document.querySelectorAll('.modal').forEach(modal => {
         modal.addEventListener('click', (e) => {
             if (e.target === modal) modal.classList.add('hidden');
@@ -350,21 +372,14 @@ document.addEventListener('DOMContentLoaded', () => {
     // ----------------------------------------------------
     // Multi-Environment Profiles
     // ----------------------------------------------------
+    const ENV_SHORT_NAMES = { development: 'dev', dev: 'dev', production: 'prod', prod: 'prod', staging: 'staging', stage: 'staging', testing: 'test', test: 'test' };
     const updateEnvButtonLabel = () => {
-        const activeProfile = StorageService.getActiveProfileName() || 'Development';
+        const name = StorageService.getActiveProfileName() || 'Development';
+        const lower = name.toLowerCase();
         const envBtn = document.getElementById('open-env-btn');
-        if (envBtn) {
-            let label = 'dev';
-            const lower = activeProfile.toLowerCase();
-            if (lower === 'development' || lower === 'dev') label = 'dev';
-            else if (lower === 'production' || lower === 'prod') label = 'prod';
-            else if (lower === 'staging' || lower === 'stage') label = 'staging';
-            else if (lower === 'testing' || lower === 'test') label = 'test';
-            else if (activeProfile.length <= 7) label = lower;
-            else label = lower.slice(0, 5);
-            envBtn.textContent = `Env(${label})`;
-            envBtn.title = `Active Environment: ${activeProfile} (Click to manage)`;
-        }
+        document.getElementById('env-label').textContent = ENV_SHORT_NAMES[lower] || (lower.length <= 10 ? lower : lower.slice(0, 8) + '…');
+        envBtn.dataset.env = ENV_SHORT_NAMES[lower] || 'custom';
+        envBtn.title = `Active environment: ${name} (click to manage)`;
     };
 
     window.addEventListener('profileChanged', () => {
@@ -424,9 +439,32 @@ document.addEventListener('DOMContentLoaded', () => {
         const envList = document.getElementById('env-list');
         envList.innerHTML = '';
         const vars = data.profiles[modalViewingProfile] || {};
-        Object.entries(vars).forEach(([k, v]) => {
-            DOM.addRow('env-list', 'VARIABLE_NAME', 'Value', k, v, true, false);
-        });
+        const secretKeys = StorageService.getSecretKeys(modalViewingProfile);
+        Object.entries(vars).forEach(([k, v]) => addEnvRow(k, v, secretKeys.includes(k)));
+    };
+
+    // Env variable row with a lock toggle: secret values are masked except while editing
+    const addEnvRow = (key = '', value = '', secret = false) => {
+        DOM.addRow('env-list', 'VARIABLE_NAME', 'Value', key, value, true, false);
+        const row = document.getElementById('env-list').lastElementChild;
+        const valInput = row.querySelector('.h-val');
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'secret-toggle';
+        btn.innerHTML = `<svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>`;
+        const apply = (on) => {
+            row.classList.toggle('is-secret', on);
+            btn.setAttribute('aria-pressed', String(on));
+            btn.title = on ? 'Secret: hidden on screen and left out of backups. Click to make it plain.' : 'Mark as secret';
+            if (document.activeElement !== valInput) valInput.type = on ? 'password' : 'text';
+        };
+        btn.addEventListener('click', () => apply(!row.classList.contains('is-secret')));
+        valInput.addEventListener('focus', () => { valInput.type = 'text'; });
+        valInput.addEventListener('blur', () => { if (row.classList.contains('is-secret')) valInput.type = 'password'; });
+        valInput.autocomplete = 'off';
+        row.querySelector('.remove-btn')?.before(btn);
+        apply(secret);
+        return row;
     };
 
     document.getElementById('open-env-btn').addEventListener('click', () => {
@@ -442,41 +480,17 @@ document.addEventListener('DOMContentLoaded', () => {
         Toast.show(`Set "${modalViewingProfile}" as active environment`);
     });
 
-    // Create New Profile
+    // Create New Profile (starts as a copy of the active profile's variables)
     document.getElementById('new-profile-btn').addEventListener('click', async () => {
-        const overlay = Dialog.createOverlay();
-        overlay.innerHTML = `
-            <div class="custom-dialog">
-                <h3>Create New Environment Profile</h3>
-                <label style="font-size:12px; color:#8c90a4;">Profile Name</label>
-                <input type="text" id="new-prof-name-input" placeholder="e.g., QA or Testing" autocomplete="off" />
-                <div class="dialog-actions">
-                    <button class="dialog-btn dialog-cancel">Cancel</button>
-                    <button class="dialog-btn dialog-confirm">Create</button>
-                </div>
-            </div>
-        `;
-        const input = overlay.querySelector('#new-prof-name-input');
-        input.focus();
-
-        const close = (val) => { overlay.remove(); return val; };
-        overlay.querySelector('.dialog-cancel').onclick = () => close(null);
-        overlay.addEventListener('click', (e) => { if (e.target === overlay) close(null); });
-
-        overlay.querySelector('.dialog-confirm').onclick = () => {
-            const name = input.value.trim();
-            if (!name) return Toast.show("Profile name required", "error");
-            const data = StorageService.getProfilesData();
-            if (data.profiles[name]) return Toast.show("Profile name already exists", "error");
-
-            // Copy active variables as starting point
-            data.profiles[name] = { ...StorageService.getActiveEnv() };
-            StorageService.setProfilesData(data);
-            overlay.remove();
-            renderEnvModal(name);
-            updateEnvButtonLabel();
-            Toast.show(`Profile "${name}" created`);
-        };
+        const name = await Dialog.prompt('New environment profile', '', 'e.g. QA');
+        if (!name) return;
+        const data = StorageService.getProfilesData();
+        if (data.profiles[name]) return Toast.show('A profile with that name already exists', 'error');
+        data.profiles[name] = { ...StorageService.getActiveEnv() };
+        data.secrets = { ...(data.secrets || {}), [name]: [...StorageService.getSecretKeys()] };
+        StorageService.setProfilesData(data);
+        renderEnvModal(name);
+        Toast.show(`Profile "${name}" created`);
     });
 
     // Duplicate Profile
@@ -489,49 +503,27 @@ document.addEventListener('DOMContentLoaded', () => {
             newName = `${modalViewingProfile} Copy ${counter}`;
         }
         data.profiles[newName] = { ...data.profiles[modalViewingProfile] };
+        data.secrets = { ...(data.secrets || {}), [newName]: [...StorageService.getSecretKeys(modalViewingProfile)] };
         StorageService.setProfilesData(data);
         renderEnvModal(newName);
         updateEnvButtonLabel();
         Toast.show(`Duplicated to "${newName}"`);
     });
 
-    // Rename Profile
-    document.getElementById('rename-profile-btn').addEventListener('click', () => {
+    // Rename Profile (keeps its position in the tab order)
+    document.getElementById('rename-profile-btn').addEventListener('click', async () => {
         const oldName = modalViewingProfile;
-        const overlay = Dialog.createOverlay();
-        overlay.innerHTML = `
-            <div class="custom-dialog">
-                <h3>Rename Profile</h3>
-                <input type="text" id="rename-prof-input" value="${DOM.escapeHTML(oldName)}" autocomplete="off" />
-                <div class="dialog-actions">
-                    <button class="dialog-btn dialog-cancel">Cancel</button>
-                    <button class="dialog-btn dialog-confirm">Rename</button>
-                </div>
-            </div>
-        `;
-        const input = overlay.querySelector('#rename-prof-input');
-        input.focus();
-        input.select();
-
-        overlay.querySelector('.dialog-cancel').onclick = () => overlay.remove();
-        overlay.querySelector('.dialog-confirm').onclick = () => {
-            const newName = input.value.trim();
-            if (!newName) return Toast.show("Profile name required", "error");
-            if (newName === oldName) return overlay.remove();
-            const data = StorageService.getProfilesData();
-            if (data.profiles[newName]) return Toast.show("A profile with that name already exists", "error");
-
-            data.profiles[newName] = data.profiles[oldName];
-            delete data.profiles[oldName];
-            if (data.activeProfile === oldName) {
-                data.activeProfile = newName;
-            }
-            StorageService.setProfilesData(data);
-            overlay.remove();
-            renderEnvModal(newName);
-            updateEnvButtonLabel();
-            Toast.show(`Renamed to "${newName}"`);
-        };
+        const newName = await Dialog.prompt('Rename profile', oldName, 'Profile name');
+        if (!newName || newName === oldName) return;
+        const data = StorageService.getProfilesData();
+        if (data.profiles[newName]) return Toast.show('A profile with that name already exists', 'error');
+        data.profiles = Object.fromEntries(Object.entries(data.profiles).map(([k, v]) => [k === oldName ? newName : k, v]));
+        if (data.activeProfile === oldName) data.activeProfile = newName;
+        if (data.secrets?.[oldName]) { data.secrets[newName] = data.secrets[oldName]; delete data.secrets[oldName]; }
+        StorageService.setProfilesData(data);
+        renderEnvModal(newName);
+        updateEnvButtonLabel();
+        Toast.show(`Renamed to "${newName}"`);
     });
 
     // Delete Profile
@@ -543,6 +535,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         if (await Dialog.confirm(`Delete profile "${modalViewingProfile}"?`)) {
             delete data.profiles[modalViewingProfile];
+            if (data.secrets) delete data.secrets[modalViewingProfile];
             if (data.activeProfile === modalViewingProfile) {
                 data.activeProfile = Object.keys(data.profiles)[0];
             }
@@ -556,15 +549,17 @@ document.addEventListener('DOMContentLoaded', () => {
     // Save Environment Variables
     document.getElementById('save-env-btn').addEventListener('click', () => {
         const currentVars = DOM.getRowData('env-list');
+        const secretKeys = [...document.querySelectorAll('#env-list .input-row.is-secret .h-key')].map(i => i.value.trim()).filter(k => k in currentVars);
         const data = StorageService.getProfilesData();
         data.profiles[modalViewingProfile] = currentVars;
+        data.secrets = { ...(data.secrets || {}), [modalViewingProfile]: secretKeys };
         StorageService.setProfilesData(data);
         document.getElementById('env-modal').classList.add('hidden');
         Toast.show(`Saved variables for "${modalViewingProfile}"`);
     });
 
     // ----------------------------------------------------
-    // Dynamic Request Workflows (Master-Detail, Inherited Auth, Rule Chips, Var Autocomplete)
+    // Workflows (master/detail editor, inherited auth, extracts, assertions)
     // ----------------------------------------------------
     let activeChainId = StorageService.getChains()[0]?.id || 'chain_json_placeholder';
     let selectedStepId = null;
@@ -572,9 +567,40 @@ document.addEventListener('DOMContentLoaded', () => {
     let lastWorkflowResults = {};
     let activeRuntimeContext = {};
     let isWorkflowRunning = false;
+    let runningStepId = null;
+    let retryInfo = null;      // { stepId, attempt, max } while a step is being retried
+    let lastRunReport = null;  // data for "Download report" after a full run
+
+    // Test results + console output from scripts (shared by workflow steps and the request editor)
+    const renderScriptResults = (tests = [], logs = [], error = '') => {
+        if (!tests.length && !(logs || []).length && !error) return '';
+        const passed = tests.filter(t => t.passed).length;
+        return `
+            <div class="script-results">
+                ${error ? `<div class="script-error">${DOM.escapeHTML(error)}</div>` : ''}
+                ${tests.length ? `
+                    <div class="script-results-head"><span class="badge ${passed === tests.length ? 'status-green' : 'status-red'}">${passed}/${tests.length} tests passed</span></div>
+                    <ul class="test-list">${tests.map(t => `
+                        <li class="${t.passed ? 'pass' : 'fail'}">
+                            <span class="test-mark" aria-label="${t.passed ? 'Passed' : 'Failed'}">${t.passed ? '✓' : '✗'}</span>
+                            <span class="test-name">${DOM.escapeHTML(t.name)}</span>
+                            ${t.error ? `<span class="test-err">${DOM.escapeHTML(t.error)}</span>` : ''}
+                        </li>`).join('')}
+                    </ul>` : ''}
+                ${(logs || []).length ? `
+                    <div class="console-head">Console</div>
+                    <pre class="console-out">${logs.map(l => `<span class="log-${DOM.escapeHTML(l.level)}">${l.phase === 'pre' ? '<span class="log-phase">pre</span> ' : ''}${DOM.escapeHTML(l.text)}</span>`).join('\n')}</pre>` : ''}
+            </div>`;
+    };
+    let ribbonState = { status: 'Ready', duration: '' };
+
+    const DEFAULT_WORKFLOW_AUTH = { type: 'none', token: '', prefix: 'Bearer', user: '', pass: '', keyName: '', keyValue: '', keyAddTo: 'header' };
 
     // Clean SVG Icons for Workflow UI (Consistent with application aesthetic)
     const WorkflowIcons = {
+        playFrom: `<svg class="ui-icon" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="4 4 13 12 4 20 4 4"/><polygon points="12 4 21 12 12 20 12 4"/></svg>`,
+        grip: `<svg class="ui-icon" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>`,
+        copy: `<svg class="ui-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>`,
         play: `<svg class="ui-icon" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>`,
         spinner: `<svg class="ui-icon spinner-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="10" stroke-opacity="0.25"/><path d="M12 2a10 10 0 0 1 10 10"/></svg>`,
         load: `<svg class="ui-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14L21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>`,
@@ -587,20 +613,16 @@ document.addEventListener('DOMContentLoaded', () => {
         chevronDown: `<svg class="ui-icon" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`,
         trash: `<svg class="ui-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`,
         plus: `<svg class="ui-icon" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`,
+        stop: `<svg class="ui-icon" width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>`,
         back: `<svg class="ui-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>`
     };
 
-    // Mobile View switcher helper ('master' = Steps, 'detail' = Inspector)
+    // Mobile shows one pane at a time: 'master' = step list, 'detail' = inspector
     const setMobileWorkflowView = (view) => {
         const splitLayout = document.getElementById('chain-split-layout');
-        const masterBtn = document.getElementById('mobile-nav-steps-btn');
-        const detailBtn = document.getElementById('mobile-nav-detail-btn');
-        if (splitLayout) {
-            splitLayout.classList.remove('view-master', 'view-detail');
-            splitLayout.classList.add(view === 'detail' ? 'view-detail' : 'view-master');
-        }
-        if (masterBtn) masterBtn.classList.toggle('active', view === 'master');
-        if (detailBtn) detailBtn.classList.toggle('active', view === 'detail');
+        if (!splitLayout) return;
+        splitLayout.classList.toggle('view-detail', view === 'detail');
+        splitLayout.classList.toggle('view-master', view !== 'detail');
     };
 
     const parseHeadersText = (text) => {
@@ -616,6 +638,20 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         return headers;
     };
+
+    // Query params as "key=value" lines
+    const parseParamsText = (text) => {
+        const params = {};
+        String(text || '').split('\n').forEach(line => {
+            const t = line.trim();
+            if (!t || t.startsWith('#')) return;
+            const idx = t.indexOf('=');
+            const key = (idx >= 0 ? t.slice(0, idx) : t).trim();
+            if (key) params[key] = idx >= 0 ? t.slice(idx + 1).trim() : '';
+        });
+        return params;
+    };
+    const stringifyParams = (params) => Object.entries(params || {}).map(([k, v]) => `${k}=${v}`).join('\n');
 
     const stringifyHeaders = (headersObj) => {
         if (!headersObj || typeof headersObj !== 'object') return '';
@@ -746,7 +782,43 @@ document.addEventListener('DOMContentLoaded', () => {
         setTimeout(() => document.addEventListener('pointerdown', closeHandler), 50);
     };
 
-    const updateRibbonUI = (status = 'Ready', duration = '0ms', stepsCount = 0) => {
+    // Always mutate a fresh copy from storage, so edits made from different panes
+    // (step list, inspector, settings drawer) never overwrite one another.
+    const getActiveChain = () => StorageService.getChain(activeChainId);
+    const mutateChain = (fn) => {
+        const chain = getActiveChain();
+        if (!chain) return null;
+        chain.steps = chain.steps || [];
+        fn(chain);
+        StorageService.saveChain(chain);
+        return chain;
+    };
+    const mutateStep = (stepId, fn) => mutateChain(chain => {
+        const step = chain.steps.find(s => s.id === stepId);
+        if (step) fn(step);
+    });
+
+    const stripStepNumber = (name) => String(name || '').replace(/^\d+\.\s*/, '');
+
+    const describeAssertion = (a) => {
+        switch (a.type) {
+            case 'status_equals': return `Status = ${a.value}`;
+            case 'response_time_lt': return `Time < ${a.value}ms`;
+            case 'body_contains': return `Body contains "${a.value}"`;
+            case 'json_path_exists': return `${a.path || a.value} exists`;
+            case 'json_path_equals': return `${a.path} = ${a.value}`;
+            default: return a.type;
+        }
+    };
+
+    const describeExtractSource = (ext) => {
+        if (ext.target === 'status') return 'Status code';
+        if (ext.target === 'header') return `Header ${ext.sourcePath || ''}`;
+        return `Body ${ext.sourcePath || '(root)'}`;
+    };
+
+    const updateRibbonUI = (status = ribbonState.status, duration = ribbonState.duration) => {
+        ribbonState = { status, duration };
         const statusPill = document.getElementById('chain-status-pill');
         const durationPill = document.getElementById('chain-duration-pill');
         const countPill = document.getElementById('chain-steps-count-pill');
@@ -754,1134 +826,1042 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (statusPill) {
             statusPill.textContent = status;
-            statusPill.className = 'badge ' + (
-                status === 'Passed' ? 'status-green' : (
-                    status.startsWith('Running') ? 'badge-default' : (
-                        status.includes('Failed') ? 'status-red' : 'badge-default'
-                    )
-                )
-            );
+            statusPill.className = 'badge ' + (/passed$/i.test(status) ? 'status-green' : (/failed$/i.test(status) ? 'status-red' : 'badge-default'));
         }
-        if (durationPill) durationPill.textContent = duration;
-        if (countPill) countPill.textContent = `${stepsCount} Steps`;
-        const mobileStepsBadge = document.getElementById('mobile-steps-count-badge');
-        if (mobileStepsBadge) mobileStepsBadge.textContent = String(stepsCount);
+        if (durationPill) {
+            durationPill.textContent = duration;
+            durationPill.classList.toggle('hidden', !duration);
+        }
+        if (countPill) countPill.textContent = String((getActiveChain()?.steps || []).length);
+        document.getElementById('chain-report-btn')?.classList.toggle('hidden', !lastRunReport || isWorkflowRunning);
 
         if (chipsContainer) {
             const keys = Object.keys(activeRuntimeContext);
             if (keys.length === 0) {
-                chipsContainer.innerHTML = `<span class="text-muted text-xs">Run workflow to extract & populate dynamic variables</span>`;
+                chipsContainer.innerHTML = `<span class="chain-vars-empty">Extracted variables show here after a run</span>`;
             } else {
                 chipsContainer.innerHTML = keys.map(k => `
-                    <span class="chain-var-chip" title="Click to copy: {{${DOM.escapeHTML(k)}}}" data-var-name="${DOM.escapeHTML(k)}">
-                        <strong>{{${DOM.escapeHTML(k)}}}:</strong> ${DOM.escapeHTML(String(activeRuntimeContext[k]).slice(0, 18))}
+                    <span class="chain-var-chip" title="${DOM.escapeHTML(String(activeRuntimeContext[k]))} (click to copy {{${DOM.escapeHTML(k)}}})" data-var-name="${DOM.escapeHTML(k)}">
+                        <strong>${DOM.escapeHTML(k)}</strong> ${DOM.escapeHTML(String(activeRuntimeContext[k]).slice(0, 24))}
                     </span>
                 `).join('');
-                chipsContainer.querySelectorAll('.chain-var-chip').forEach(chip => {
-                    chip.addEventListener('click', () => {
-                        const vn = chip.dataset.varName;
-                        navigator.clipboard?.writeText(`{{${vn}}}`);
-                        Toast.show(`Copied {{${vn}}} to clipboard`);
-                    });
-                });
             }
         }
     };
 
-    // Update Workflow selector and Workflow-level Auth inputs
+    document.getElementById('chain-vars-chips')?.addEventListener('click', (e) => {
+        const chip = e.target.closest('.chain-var-chip');
+        if (!chip) return;
+        const vn = chip.dataset.varName;
+        DOM.copyText(`{{${vn}}}`).then(ok => Toast.show(ok ? `Copied {{${vn}}}` : 'Failed to copy', ok ? 'success' : 'error'));
+    });
+
+    // Workflow selector + default auth inputs in the settings drawer
     const renderWorkflowMetaAndAuth = () => {
         const chains = StorageService.getChains();
         const select = document.getElementById('chain-select');
         if (select) {
             select.innerHTML = chains.map(c => `
-                <option value="${DOM.escapeHTML(c.id)}" ${c.id === activeChainId ? 'selected' : ''}>
-                    ${DOM.escapeHTML(c.name)} (${(c.steps || []).length} steps)
-                </option>
+                <option value="${DOM.escapeHTML(c.id)}" ${c.id === activeChainId ? 'selected' : ''}>${DOM.escapeHTML(c.name)}</option>
             `).join('');
         }
 
-        const chain = StorageService.getChain(activeChainId);
+        const chain = getActiveChain();
         if (!chain) return;
-
-        // Ensure chain auth defaults exist
-        if (!chain.auth) {
-            chain.auth = { type: 'none', token: '', prefix: 'Bearer', user: '', pass: '', keyName: '', keyValue: '', keyAddTo: 'header' };
-        }
+        const auth = { ...DEFAULT_WORKFLOW_AUTH, ...(chain.auth || {}) };
 
         const authSelect = document.getElementById('workflow-auth-type');
         const authInputs = document.getElementById('workflow-auth-inputs');
+        if (authSelect) authSelect.value = auth.type;
+        if (!authInputs) return;
 
-        if (authSelect) authSelect.value = chain.auth.type || 'none';
-
-        if (authInputs) {
-            const authType = chain.auth.type || 'none';
-            if (authType === 'bearer') {
-                authInputs.innerHTML = `
-                    <input type="text" id="wf-auth-token" class="workflow-auth-input" placeholder="Token or {{token}}" value="${DOM.escapeHTML(chain.auth.token || '')}" title="Workflow Bearer Token">
-                `;
-            } else if (authType === 'apikey') {
-                authInputs.innerHTML = `
-                    <input type="text" id="wf-auth-keyname" class="workflow-auth-input" style="max-width:105px;" placeholder="Key Name" value="${DOM.escapeHTML(chain.auth.keyName || '')}">
-                    <input type="text" id="wf-auth-keyval" class="workflow-auth-input" style="max-width:125px;" placeholder="Key Value" value="${DOM.escapeHTML(chain.auth.keyValue || '')}">
-                `;
-            } else if (authType === 'basic') {
-                authInputs.innerHTML = `
-                    <input type="text" id="wf-auth-user" class="workflow-auth-input" style="max-width:95px;" placeholder="Username" value="${DOM.escapeHTML(chain.auth.user || '')}">
-                    <input type="password" id="wf-auth-pass" class="workflow-auth-input" style="max-width:95px;" placeholder="Password" value="${DOM.escapeHTML(chain.auth.pass || '')}">
-                `;
-            } else {
-                authInputs.innerHTML = ``;
-            }
-
-            // Sync auth inputs to chain
-            authInputs.querySelectorAll('input').forEach(inp => {
-                inp.addEventListener('input', () => {
-                    if (inp.id === 'wf-auth-token') chain.auth.token = inp.value;
-                    if (inp.id === 'wf-auth-keyname') chain.auth.keyName = inp.value;
-                    if (inp.id === 'wf-auth-keyval') chain.auth.keyValue = inp.value;
-                    if (inp.id === 'wf-auth-user') chain.auth.user = inp.value;
-                    if (inp.id === 'wf-auth-pass') chain.auth.pass = inp.value;
-                    StorageService.saveChain(chain);
-                    const tagEl = document.querySelector('.step-auth-inherited-tag');
-                    if (tagEl) {
-                        tagEl.innerHTML = `${WorkflowIcons.shield} <span>Inheriting Workflow Auth (${(chain.auth.type || 'NONE').toUpperCase()})</span>`;
-                    }
-                });
-            });
+        if (auth.type === 'bearer') {
+            authInputs.innerHTML = `
+                <input type="text" data-field="token" class="workflow-auth-input wide" placeholder="Token or {{token}}" value="${DOM.escapeHTML(auth.token)}">`;
+        } else if (auth.type === 'apikey') {
+            authInputs.innerHTML = `
+                <input type="text" data-field="keyName" class="workflow-auth-input" placeholder="Key name" value="${DOM.escapeHTML(auth.keyName)}">
+                <input type="text" data-field="keyValue" class="workflow-auth-input" placeholder="Key value" value="${DOM.escapeHTML(auth.keyValue)}">
+                <select data-field="keyAddTo" class="chain-select-mini">
+                    <option value="header" ${auth.keyAddTo !== 'query' ? 'selected' : ''}>Header</option>
+                    <option value="query" ${auth.keyAddTo === 'query' ? 'selected' : ''}>Query</option>
+                </select>`;
+        } else if (auth.type === 'basic') {
+            authInputs.innerHTML = `
+                <input type="text" data-field="user" class="workflow-auth-input" placeholder="Username" value="${DOM.escapeHTML(auth.user)}">
+                <input type="password" data-field="pass" class="workflow-auth-input" placeholder="Password" value="${DOM.escapeHTML(auth.pass)}">`;
+        } else {
+            authInputs.innerHTML = `<span class="text-muted text-xs">Steps send no auth unless they override it.</span>`;
         }
     };
 
-    // Render Master Step List (Left Pane)
+    const onWorkflowAuthInput = (e) => {
+        const field = e.target.dataset.field;
+        if (!field) return;
+        mutateChain(c => { c.auth = { ...DEFAULT_WORKFLOW_AUTH, ...(c.auth || {}), [field]: e.target.value }; });
+    };
+    document.getElementById('workflow-auth-inputs')?.addEventListener('input', onWorkflowAuthInput);
+    document.getElementById('workflow-auth-inputs')?.addEventListener('change', onWorkflowAuthInput);
+
+    // Step list (left pane)
     const renderMasterList = () => {
-        const chain = StorageService.getChain(activeChainId);
+        const chain = getActiveChain();
         const list = document.getElementById('chain-master-list');
         if (!chain || !list) return;
 
         const steps = chain.steps || [];
-
-        // Ensure selectedStepId is valid
         if (!steps.some(s => s.id === selectedStepId)) {
             selectedStepId = steps[0]?.id || null;
         }
 
         if (steps.length === 0) {
             list.innerHTML = `
-                <div style="text-align:center; padding: 30px 10px; color: #7b8098; font-size: 12px;">
-                    <p style="margin-bottom: 8px;">No steps in workflow.</p>
-                    <button class="primary-btn mini-btn" id="master-add-step-btn">+ Add Step</button>
-                </div>
-            `;
-            list.querySelector('#master-add-step-btn')?.addEventListener('click', () => {
-                document.getElementById('add-chain-step-btn')?.click();
-            });
+                <div class="chain-empty-state">
+                    <p>This workflow has no steps yet.</p>
+                    <button class="primary-btn mini-btn" id="master-add-step-btn">+ Add step</button>
+                </div>`;
             return;
         }
 
         list.innerHTML = steps.map((step, idx) => {
-            const isSelected = step.id === selectedStepId;
             const res = lastWorkflowResults[step.id];
-            let statusText = 'Ready';
+            const isRunning = runningStepId === step.id;
+            const isDisabled = step.enabled === false;
             let statusClass = 'ready';
-
-            if (res) {
+            let statusText = isDisabled ? 'Skipped' : 'Not run';
+            if (isRunning) {
+                statusClass = 'running';
+                statusText = retryInfo && retryInfo.stepId === step.id ? `Retry ${retryInfo.attempt}/${retryInfo.max}…` : 'Running…';
+            } else if (res) {
                 statusClass = res.passed ? 'passed' : 'failed';
-                statusText = res.passed ? `${res.status || '200'} (${res.duration}ms)` : `Fail (${res.status || 'Err'})`;
+                statusText = res.passed ? `${res.status} · ${res.duration}ms` : `Failed · ${res.status || 'error'}`;
             }
-
-            // Remove duplicated leading number if step name already starts with "1. " or "2. "
-            const rawName = step.name || 'Untitled';
-            const displayName = rawName.replace(/^\d+\.\s*/, '');
+            const id = DOM.escapeHTML(step.id);
+            const name = stripStepNumber(step.name) || 'Untitled';
 
             return `
-                <div class="chain-master-item ${isSelected ? 'is-selected' : ''} ${res ? (res.passed ? 'is-passed' : 'is-failed') : ''}" data-step-id="${DOM.escapeHTML(step.id)}">
-                    <div class="step-reorder-col">
-                        <button class="step-reorder-btn step-move-up" data-step-id="${DOM.escapeHTML(step.id)}" title="Move Up" ${idx === 0 ? 'disabled' : ''}>${WorkflowIcons.chevronUp}</button>
-                        <button class="step-reorder-btn step-move-down" data-step-id="${DOM.escapeHTML(step.id)}" title="Move Down" ${idx === steps.length - 1 ? 'disabled' : ''}>${WorkflowIcons.chevronDown}</button>
-                    </div>
-                    <span class="step-index-num">${idx + 1}.</span>
-                    <input type="checkbox" class="step-checkbox master-step-checkbox" data-step-id="${DOM.escapeHTML(step.id)}" ${step.enabled !== false ? 'checked' : ''} title="Enable/Disable Step">
+                <div class="chain-master-item ${step.id === selectedStepId ? 'is-selected' : ''} ${isRunning ? 'is-running' : ''} ${!isRunning && res ? (res.passed ? 'is-passed' : 'is-failed') : ''} ${isDisabled ? 'is-disabled' : ''}" data-step-id="${id}">
+                    <span class="drag-handle" title="Drag to reorder" aria-hidden="true">${WorkflowIcons.grip}</span>
+                    <input type="checkbox" class="step-checkbox master-step-checkbox" data-step-id="${id}" ${isDisabled ? '' : 'checked'} title="${isDisabled ? 'Enable step' : 'Skip this step when running'}">
                     <div class="step-item-meta">
                         <div class="step-item-top">
                             <span class="step-method-badge ${DOM.getMethodColor(step.method)}">${DOM.escapeHTML(step.method || 'GET')}</span>
-                            <span class="step-item-name" title="${DOM.escapeHTML(rawName)}">${DOM.escapeHTML(displayName)}</span>
+                            <span class="step-item-name" title="${DOM.escapeHTML(name)}">${DOM.escapeHTML(name)}</span>
+                        </div>
+                        <div class="step-item-sub">
+                            <span class="step-index-num">${idx + 1}</span>
+                            <span class="step-item-status ${statusClass}">${statusText}</span>
                         </div>
                     </div>
-                    <span class="step-item-status-pill ${statusClass}">${statusText}</span>
-                    <button class="step-reorder-btn master-delete-step-btn" data-step-id="${DOM.escapeHTML(step.id)}" title="Delete Step">${WorkflowIcons.cross}</button>
-                </div>
-            `;
+                    <div class="step-item-actions">
+                        <button class="step-icon-btn step-move-up" data-step-id="${id}" title="Move up" ${idx === 0 ? 'disabled' : ''}>${WorkflowIcons.chevronUp}</button>
+                        <button class="step-icon-btn step-move-down" data-step-id="${id}" title="Move down" ${idx === steps.length - 1 ? 'disabled' : ''}>${WorkflowIcons.chevronDown}</button>
+                        <button class="step-icon-btn danger master-delete-step-btn" data-step-id="${id}" title="Delete step">${WorkflowIcons.cross}</button>
+                    </div>
+                </div>`;
         }).join('');
     };
 
-    // Render Detail Inspector (Right Pane)
+    const renderStepAuthFields = (step) => {
+        if (step.authType === 'bearer') {
+            return `<input type="text" data-step-field="authToken" class="rule-input-mini" placeholder="Token or {{token}}" value="${DOM.escapeHTML(step.authToken || '')}">`;
+        }
+        if (step.authType === 'apikey') {
+            return `
+                <input type="text" data-step-field="apiKeyName" class="rule-input-mini" placeholder="Key name" value="${DOM.escapeHTML(step.apiKeyName || '')}">
+                <input type="text" data-step-field="apiKeyValue" class="rule-input-mini" placeholder="Key value" value="${DOM.escapeHTML(step.apiKeyValue || '')}">
+                <select data-step-field="apiKeyAddTo" class="rule-select-mini">
+                    <option value="header" ${step.apiKeyAddTo !== 'query' ? 'selected' : ''}>Header</option>
+                    <option value="query" ${step.apiKeyAddTo === 'query' ? 'selected' : ''}>Query</option>
+                </select>`;
+        }
+        if (step.authType === 'basic') {
+            return `
+                <input type="text" data-step-field="authUser" class="rule-input-mini" placeholder="Username" value="${DOM.escapeHTML(step.authUser || '')}">
+                <input type="password" data-step-field="authPass" class="rule-input-mini" placeholder="Password" value="${DOM.escapeHTML(step.authPass || '')}">`;
+        }
+        return '';
+    };
+
+    const BODY_FORMAT_LABELS = { none: 'None', json: 'JSON', text: 'Text', xml: 'XML', urlencoded: 'URL encoded' };
+    const isRawBodyFormat = (fmt) => ['json', 'text', 'xml', 'urlencoded'].includes(fmt);
+
+    // Step inspector (right pane)
     const renderDetailPane = (stepId) => {
-        const chain = StorageService.getChain(activeChainId);
+        const chain = getActiveChain();
         const detailPane = document.getElementById('chain-detail-pane');
         if (!chain || !detailPane) return;
 
         const step = (chain.steps || []).find(s => s.id === stepId);
         if (!step) {
-            detailPane.innerHTML = `
-                <div style="text-align:center; padding: 60px 20px; color: #7b8098;">
-                    <p style="font-size: 13px; margin-bottom: 12px;">Select a step on the left to configure its request parameters, extractions, and assertions.</p>
-                </div>
-            `;
+            detailPane.innerHTML = `<div class="chain-empty-state"><p>Select a step to edit its request, extracts and assertions.</p></div>`;
+            // On phones the list is hidden while the inspector shows; with no step to inspect,
+            // go back to the list so "+ Add step" is reachable (new/empty workflow, last step deleted)
+            setMobileWorkflowView('master');
             return;
         }
 
         const res = lastWorkflowResults[step.id];
         const stepIndex = chain.steps.findIndex(s => s.id === step.id) + 1;
-        const extractsCount = (step.extracts || []).length;
-        const assertionsCount = (step.assertions || []).length;
-
-        // Clean display name
-        const rawName = step.name || '';
-        const displayName = rawName.replace(/^\d+\.\s*/, '');
-
-        // Workflow Auth inheritance status
+        const extracts = step.extracts || [];
+        const assertions = step.assertions || [];
         const isInheritingAuth = !step.authType || step.authType === 'inherit';
         const wfAuthType = chain.auth?.type || 'none';
+        const bodyFormat = step.bodyFormat || 'none';
+        const bodyFormats = { ...BODY_FORMAT_LABELS };
+        if (bodyFormat === 'form-data') bodyFormats['form-data'] = 'Form data (imported)';
+        if (bodyFormat === 'binary') bodyFormats['binary'] = 'Binary (imported)';
+        const tab = (key, label, extra = '') => `
+            <button class="step-inspector-tab ${activeInspectorTab === key ? 'active' : ''}" data-tab="${key}">${label}${extra}</button>`;
+        const panelStyle = (key) => activeInspectorTab === key ? '' : 'style="display:none"';
 
         detailPane.innerHTML = `
-            <!-- Top Step Header -->
             <div class="step-detail-header">
-                <div class="step-detail-title-wrap">
-                    <button type="button" class="outline-btn mini-btn mobile-back-to-steps-btn" id="mobile-back-to-steps-btn" title="Back to steps sequence">
-                        ${WorkflowIcons.back}
-                        <span>Steps</span>
-                    </button>
-                    <span class="step-index-badge">#${stepIndex}</span>
-                    <input type="text" class="step-detail-name-input" id="step-name-input" value="${DOM.escapeHTML(displayName)}" placeholder="Step name">
-                </div>
+                <button type="button" class="outline-btn mini-btn mobile-back-to-steps-btn" id="mobile-back-to-steps-btn" title="Back to steps">${WorkflowIcons.back}<span>Steps</span></button>
+                <span class="step-index-badge">Step ${stepIndex}</span>
+                <input type="text" class="step-detail-name-input" id="step-name-input" value="${DOM.escapeHTML(stripStepNumber(step.name))}" placeholder="Step name" aria-label="Step name">
                 <div class="step-detail-actions">
-                    <button class="primary-btn mini-btn" id="detail-run-step-btn" title="Run this step sequentially">${WorkflowIcons.play} <span class="btn-text-hide-mobile">Run</span></button>
-                    <button class="outline-btn mini-btn" id="detail-load-step-btn" title="Load step into main Request Editor">${WorkflowIcons.load} <span class="btn-text-hide-mobile">Editor</span></button>
-                    <button class="danger-btn mini-btn icon-only-btn" id="detail-delete-step-btn" title="Delete this step">${WorkflowIcons.trash}</button>
+                    <button class="primary-btn mini-btn" id="detail-run-step-btn" title="Run only this step">${WorkflowIcons.play}<span class="btn-text-hide-mobile">Run step</span></button>
+                    <button class="outline-btn mini-btn icon-only-btn" id="detail-run-from-btn" title="Run the workflow from this step to the end">${WorkflowIcons.playFrom}</button>
+                    <button class="outline-btn mini-btn icon-only-btn" id="detail-load-step-btn" title="Open in the main request editor">${WorkflowIcons.load}</button>
+                    <button class="outline-btn mini-btn icon-only-btn" id="detail-duplicate-step-btn" title="Duplicate step">${WorkflowIcons.copy}</button>
+                    <button class="outline-btn mini-btn icon-only-btn danger-outline" id="detail-delete-step-btn" title="Delete step">${WorkflowIcons.trash}</button>
                 </div>
             </div>
 
-            <!-- URL and Method Bar -->
             <div class="step-detail-url-bar">
-                <select class="step-detail-method-select" id="step-method-select">
-                    ${['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD'].map(m => `
-                        <option value="${m}" ${step.method === m ? 'selected' : ''}>${m}</option>
-                    `).join('')}
+                <select class="step-detail-method-select ${DOM.getMethodColor(step.method)}" id="step-method-select" aria-label="HTTP method">
+                    ${['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD'].map(m => `<option value="${m}" ${step.method === m ? 'selected' : ''}>${m}</option>`).join('')}
                 </select>
                 <div class="step-detail-url-wrap">
-                    <input type="text" class="step-detail-url-input" id="step-url-input" value="${DOM.escapeHTML(step.url || '')}" placeholder="https://api.example.com/items/{{id}}">
-                    <button type="button" class="var-helper-btn" id="step-url-var-btn" title="Insert variable placeholder">{x}</button>
+                    <input type="text" class="step-detail-url-input" id="step-url-input" value="${DOM.escapeHTML(step.url || '')}" placeholder="https://api.example.com/items/{{id}}" aria-label="URL">
+                    <button type="button" class="var-helper-btn var-helper-inline" id="step-url-var-btn" title="Insert variable">{x}</button>
                 </div>
             </div>
 
-            <!-- Inspector Tab Bar -->
-            <div class="step-inspector-tabs">
-                <button class="step-inspector-tab ${activeInspectorTab === 'request' ? 'active' : ''}" data-tab="request">
-                    Request Config
-                </button>
-                <button class="step-inspector-tab ${activeInspectorTab === 'extracts' ? 'active' : ''}" data-tab="extracts">
-                    Extracts <span class="tab-badge-counter">${extractsCount}</span>
-                </button>
-                <button class="step-inspector-tab ${activeInspectorTab === 'assertions' ? 'active' : ''}" data-tab="assertions">
-                    Assertions <span class="tab-badge-counter">${assertionsCount}</span>
-                </button>
-                <button class="step-inspector-tab ${activeInspectorTab === 'response' ? 'active' : ''}" data-tab="response">
-                    Response ${res ? (res.passed ? WorkflowIcons.check : WorkflowIcons.cross) : ''}
-                </button>
+            <div class="step-inspector-tabs" role="tablist">
+                ${tab('request', 'Request')}
+                ${tab('extracts', 'Extracts', extracts.length ? ` <span class="tab-badge-counter">${extracts.length}</span>` : '')}
+                ${tab('assertions', 'Assertions', assertions.length ? ` <span class="tab-badge-counter">${assertions.length}</span>` : '')}
+                ${tab('scripts', 'Scripts', ScriptRunner.hasCode(step.preScript) || ScriptRunner.hasCode(step.testScript) ? ' <span class="tab-dot"></span>' : '')}
+                ${tab('response', 'Response', res ? ` <span class="tab-result-dot ${res.passed ? 'passed' : 'failed'}"></span>` : '')}
             </div>
 
-            <!-- Tab 1: Request Configuration -->
-            <div class="step-inspector-panel" id="panel-request" style="display: ${activeInspectorTab === 'request' ? 'flex' : 'none'};">
-                <!-- Inherited Workflow Auth or Override Box -->
-                <div class="step-auth-box">
-                    <div class="step-auth-header">
-                        <span class="chain-label">Authentication</span>
+            <div class="step-inspector-panel" id="panel-request" ${panelStyle('request')}>
+                <div class="step-field">
+                    <div class="step-field-head">
+                        <span class="chain-label">Auth</span>
                         <label class="step-auth-override-toggle">
-                            <input type="checkbox" id="step-auth-override-chk" ${!isInheritingAuth ? 'checked' : ''}>
-                            <span>Override workflow auth for this step</span>
+                            <input type="checkbox" id="step-auth-override-chk" ${isInheritingAuth ? '' : 'checked'}>
+                            <span>Override</span>
                         </label>
                     </div>
                     ${isInheritingAuth ? `
-                        <div>
-                            <span class="step-auth-inherited-tag">
-                                ${WorkflowIcons.shield} <span>Inheriting Workflow Auth (${wfAuthType.toUpperCase()})</span>
-                            </span>
-                            <span class="text-muted text-xs" style="margin-left: 8px;">
-                                Configured in default auth bar above
-                            </span>
-                        </div>
+                        <div class="step-auth-inherited-tag">${WorkflowIcons.shield}<span>Uses workflow default: <b>${wfAuthType === 'none' ? 'No auth' : DOM.escapeHTML(wfAuthType)}</b></span></div>
                     ` : `
-                        <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 4px;">
-                            <select id="step-custom-authtype" class="chain-select-mini">
-                                <option value="none" ${step.authType === 'none' ? 'selected' : ''}>None</option>
-                                <option value="bearer" ${step.authType === 'bearer' ? 'selected' : ''}>Bearer Token</option>
-                                <option value="apikey" ${step.authType === 'apikey' ? 'selected' : ''}>API Key</option>
-                                <option value="basic" ${step.authType === 'basic' ? 'selected' : ''}>Basic Auth</option>
+                        <div class="step-auth-fields">
+                            <select id="step-custom-authtype" class="rule-select-mini" aria-label="Auth type">
+                                <option value="none" ${step.authType === 'none' ? 'selected' : ''}>No auth</option>
+                                <option value="bearer" ${step.authType === 'bearer' ? 'selected' : ''}>Bearer token</option>
+                                <option value="apikey" ${step.authType === 'apikey' ? 'selected' : ''}>API key</option>
+                                <option value="basic" ${step.authType === 'basic' ? 'selected' : ''}>Basic auth</option>
                             </select>
-                            <div id="step-custom-auth-fields" style="display: flex; gap: 6px; flex: 1; flex-wrap: wrap;">
-                                ${step.authType === 'bearer' ? `
-                                    <input type="text" id="step-auth-token-inp" class="rule-input-mini" placeholder="Token or {{token}}" value="${DOM.escapeHTML(step.authToken || '')}">
-                                ` : (step.authType === 'apikey' ? `
-                                    <input type="text" id="step-auth-keyname-inp" class="rule-input-mini" placeholder="Key Name" value="${DOM.escapeHTML(step.apiKeyName || '')}">
-                                    <input type="text" id="step-auth-keyval-inp" class="rule-input-mini" placeholder="Key Value" value="${DOM.escapeHTML(step.apiKeyValue || '')}">
-                                ` : (step.authType === 'basic' ? `
-                                    <input type="text" id="step-auth-user-inp" class="rule-input-mini" placeholder="Username" value="${DOM.escapeHTML(step.authUser || '')}">
-                                    <input type="password" id="step-auth-pass-inp" class="rule-input-mini" placeholder="Password" value="${DOM.escapeHTML(step.authPass || '')}">
-                                ` : ''))}
-                            </div>
+                            ${renderStepAuthFields(step)}
                         </div>
                     `}
                 </div>
 
-                <!-- Headers Section -->
-                <div>
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                        <span class="chain-label">Headers (One per line, e.g. Content-Type: application/json)</span>
-                        <button type="button" class="var-helper-btn" id="step-headers-var-btn">{x} Insert Var</button>
+                <div class="step-field">
+                    <div class="step-field-head">
+                        <span class="chain-label">Headers</span>
+                        <button type="button" class="var-helper-btn" id="step-headers-var-btn" title="Insert variable">{x}</button>
                     </div>
-                    <textarea id="step-headers-textarea" class="step-textarea" style="min-height: 65px;" placeholder="Header-Name: header_value or {{variable}}">${DOM.escapeHTML(stringifyHeaders(step.headers))}</textarea>
+                    <textarea id="step-headers-textarea" class="step-textarea" rows="3" spellcheck="false" placeholder="Content-Type: application/json&#10;X-Request-Id: {{requestId}}">${DOM.escapeHTML(stringifyHeaders(step.headers))}</textarea>
                 </div>
 
-                <!-- Body Section -->
-                <div>
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                        <div style="display: flex; align-items: center; gap: 8px;">
-                            <span class="chain-label">Body:</span>
-                            <select id="step-bodyformat-select" class="chain-select-mini">
-                                <option value="none" ${(!step.bodyFormat || step.bodyFormat === 'none') ? 'selected' : ''}>none</option>
-                                <option value="json" ${step.bodyFormat === 'json' ? 'selected' : ''}>JSON</option>
-                                <option value="text" ${step.bodyFormat === 'text' ? 'selected' : ''}>Text</option>
-                                <option value="urlencoded" ${step.bodyFormat === 'urlencoded' ? 'selected' : ''}>URL Encoded</option>
-                            </select>
-                        </div>
-                        <button type="button" class="var-helper-btn" id="step-body-var-btn">{x} Insert Var</button>
+                <div class="step-field">
+                    <div class="step-field-head">
+                        <span class="chain-label">Query params</span>
                     </div>
-                    <textarea id="step-body-textarea" class="step-textarea" style="min-height: 90px;" placeholder="Request body payload with dynamic {{variables}}">${DOM.escapeHTML(step.body || '')}</textarea>
+                    <textarea id="step-params-textarea" class="step-textarea" rows="2" spellcheck="false" placeholder="page=1&#10;userId={{userId}}">${DOM.escapeHTML(stringifyParams(step.params))}</textarea>
                 </div>
-            </div>
 
-            <!-- Tab 2: Compact Extractions -->
-            <div class="step-inspector-panel" id="panel-extracts" style="display: ${activeInspectorTab === 'extracts' ? 'flex' : 'none'};">
-                <div class="rule-chips-section">
-                    <div class="rule-chips-header">
-                        <span class="rule-chips-title">Active Extracts (${extractsCount})</span>
-                        <span class="text-muted text-xs">Captures response data into variables for downstream steps</span>
+                <div class="step-field">
+                    <div class="step-field-head">
+                        <span class="chain-label">Body</span>
+                        <select id="step-bodyformat-select" class="rule-select-mini" aria-label="Body format">
+                            ${Object.entries(bodyFormats).map(([v, l]) => `<option value="${v}" ${bodyFormat === v ? 'selected' : ''}>${l}</option>`).join('')}
+                        </select>
+                        <button type="button" class="var-helper-btn" id="step-body-var-btn" title="Insert variable" ${isRawBodyFormat(bodyFormat) ? '' : 'style="display:none"'}>{x}</button>
                     </div>
-                    <div class="rule-chips-wrap" id="detail-extracts-chips">
-                        ${extractsCount === 0 ? `<span class="text-muted text-xs">No extraction rules yet. Add one below.</span>` : ''}
-                        ${(step.extracts || []).map((ext, i) => `
-                            <div class="rule-chip">
-                                <span>${ext.target === 'status' ? 'Status Code' : (ext.target === 'header' ? `Header <b>${DOM.escapeHTML(ext.sourcePath)}</b>` : `JSON <b>${DOM.escapeHTML(ext.sourcePath || 'body')}</b>`)}</span>
-                                <span class="chip-arrow">${WorkflowIcons.arrowRight}</span>
-                                <code>{{${DOM.escapeHTML(ext.variableName)}}}</code>
-                                ${ext.saveToEnv ? `<span class="rule-chip-env">ENV</span>` : ''}
-                                <button class="chip-remove-btn delete-ext-chip" data-ext-idx="${i}" title="Remove extraction">${WorkflowIcons.cross}</button>
-                            </div>
-                        `).join('')}
-                    </div>
+                    <textarea id="step-body-textarea" class="step-textarea step-body-textarea" rows="6" spellcheck="false" placeholder='{ "id": "{{userId}}" }' ${isRawBodyFormat(bodyFormat) ? '' : 'style="display:none"'}>${DOM.escapeHTML(step.body || '')}</textarea>
+                    <p class="step-empty-hint" id="step-body-hint" ${isRawBodyFormat(bodyFormat) ? 'style="display:none"' : ''}>${bodyFormat === 'form-data' || bodyFormat === 'binary' ? 'This body was imported from the request editor and is sent as-is.' : 'No request body.'}</p>
+                </div>
 
-                    <!-- Inline Rule Adder for Extractions -->
-                    <div class="rule-inline-adder" id="add-ext-adder">
-                        <div class="rule-adder-title">New Extract Rule</div>
-                        <div class="rule-adder-row">
-                            <select id="new-ext-target" class="rule-select-mini">
-                                <option value="body_json">JSON Body</option>
-                                <option value="header">Header</option>
-                                <option value="status">Status Code</option>
-                            </select>
-                            <input type="text" id="new-ext-path" class="rule-input-mini" placeholder="Path (e.g. data.id or [0].token)">
-                        </div>
-                        <div class="rule-adder-row">
-                            <input type="text" id="new-ext-var" class="rule-input-mini" placeholder="Variable Name (e.g. userId)">
-                            <label class="rule-checkbox-label" title="Save extracted variable to active environment profile">
-                                <input type="checkbox" id="new-ext-env">
-                                <span>Env</span>
-                            </label>
-                            <button type="button" class="primary-btn mini-btn" id="new-ext-btn">${WorkflowIcons.plus} Add</button>
-                        </div>
+                <div class="step-field">
+                    <div class="step-field-head"><span class="chain-label">Run options</span></div>
+                    <div class="step-run-options">
+                        <label><span>Wait before</span><input type="number" min="0" step="100" inputmode="numeric" data-step-num="delayMs" value="${Number(step.delayMs) || ''}" placeholder="0"><small>ms</small></label>
+                        <label><span>Retries</span><input type="number" min="0" max="10" step="1" inputmode="numeric" data-step-num="retries" value="${Number(step.retries) || ''}" placeholder="0"></label>
+                        <label><span>Retry wait</span><input type="number" min="0" step="100" inputmode="numeric" data-step-num="retryDelayMs" value="${step.retryDelayMs ?? ''}" placeholder="1000"><small>ms</small></label>
                     </div>
+                    <p class="step-panel-hint">Retries run again when the request fails or a check doesn't pass.</p>
                 </div>
             </div>
 
-            <!-- Tab 3: Compact Assertions -->
-            <div class="step-inspector-panel" id="panel-assertions" style="display: ${activeInspectorTab === 'assertions' ? 'flex' : 'none'};">
-                <div class="rule-chips-section">
-                    <div class="rule-chips-header">
-                        <span class="rule-chips-title">Active Assertions (${assertionsCount})</span>
-                        <span class="text-muted text-xs">Halts workflow execution if any assertion fails</span>
-                    </div>
-                    <div class="rule-chips-wrap" id="detail-assertions-chips">
-                        ${assertionsCount === 0 ? `<span class="text-muted text-xs">No assertions configured. Add one below.</span>` : ''}
-                        ${(step.assertions || []).map((ass, i) => {
-                            let statusClass = '';
-                            let icon = '';
-                            if (res && res.assertions && res.assertions[i]) {
-                                const aRes = res.assertions[i];
-                                statusClass = aRes.passed ? 'passed' : 'failed';
-                                icon = aRes.passed ? WorkflowIcons.check : WorkflowIcons.cross;
-                            }
-                            const label = ass.type === 'status_equals' ? `Status == ${ass.value}` :
-                                (ass.type === 'response_time_lt' ? `Time < ${ass.value}ms` :
-                                (ass.type === 'body_contains' ? `Body contains "${ass.value}"` :
-                                (ass.type === 'json_path_exists' ? `JSON Path ${ass.path} exists` :
-                                `JSON Path ${ass.path} == ${ass.value}`)));
-
-                            return `
-                                <div class="rule-chip ${statusClass}">
-                                    ${icon}<span>${DOM.escapeHTML(label)}</span>
-                                    <button class="chip-remove-btn delete-ass-chip" data-ass-idx="${i}" title="Remove assertion">${WorkflowIcons.cross}</button>
-                                </div>
-                            `;
-                        }).join('')}
-                    </div>
-
-                    <!-- Inline Rule Adder for Assertions -->
-                    <div class="rule-inline-adder" id="add-ass-adder">
-                        <div class="rule-adder-title">New Assertion Rule</div>
-                        <div class="rule-adder-row">
-                            <select id="new-ass-type" class="rule-select-mini">
-                                <option value="status_equals">Status Equals</option>
-                                <option value="response_time_lt">Time &lt; (ms)</option>
-                                <option value="body_contains">Body Contains</option>
-                                <option value="json_path_exists">JSON Path Exists</option>
-                                <option value="json_path_equals">JSON Path Equals</option>
-                            </select>
-                            <input type="text" id="new-ass-path" class="rule-input-mini" placeholder="JSON Path (e.g. data[0].id)" style="display:none;">
-                        </div>
-                        <div class="rule-adder-row">
-                            <input type="text" id="new-ass-val" class="rule-input-mini" placeholder="Expected Value (e.g. 200)">
-                            <button type="button" class="primary-btn mini-btn" id="new-ass-btn">${WorkflowIcons.plus} Add</button>
-                        </div>
-                    </div>
+            <div class="step-inspector-panel" id="panel-scripts" ${panelStyle('scripts')}>
+                <p class="step-panel-hint">JavaScript that runs in a sandbox (no network, no access to the app). Use <code>api.env</code> / <code>api.vars</code> to get or set variables, <code>api.request</code> to change this request, <code>api.test(name, fn)</code> with <code>api.expect(…)</code> to add checks.</p>
+                <div class="step-field">
+                    <div class="step-field-head"><span class="chain-label">Pre-request</span></div>
+                    <textarea id="step-prescript" class="step-textarea script-textarea" rows="4" spellcheck="false" placeholder="api.vars.set('requestId', String(Date.now()));">${DOM.escapeHTML(step.preScript || '')}</textarea>
+                </div>
+                <div class="step-field">
+                    <div class="step-field-head"><span class="chain-label">Tests</span></div>
+                    <textarea id="step-testscript" class="step-textarea script-textarea" rows="5" spellcheck="false" placeholder="api.test('has id', () => {&#10;  api.expect(api.response.json().id).toBeDefined();&#10;});">${DOM.escapeHTML(step.testScript || '')}</textarea>
                 </div>
             </div>
 
-            <!-- Tab 4: Response Inspector -->
-            <div class="step-inspector-panel" id="panel-response" style="display: ${activeInspectorTab === 'response' ? 'flex' : 'none'};">
+            <div class="step-inspector-panel" id="panel-extracts" ${panelStyle('extracts')}>
+                <p class="step-panel-hint">Save values from this response as variables you can use in later steps as <code>{{name}}</code>.</p>
+                <div class="rule-list">
+                    ${extracts.length === 0 ? `<div class="rule-empty">No extracts yet.</div>` : extracts.map((ext, i) => `
+                        <div class="rule-row">
+                            <span class="rule-row-source">${DOM.escapeHTML(describeExtractSource(ext))}</span>
+                            ${WorkflowIcons.arrowRight}
+                            <code class="rule-row-var">{{${DOM.escapeHTML(ext.variableName)}}}</code>
+                            ${ext.saveToEnv ? `<span class="rule-chip-env" title="Also saved to the active environment">ENV</span>` : ''}
+                            <button class="chip-remove-btn delete-ext-chip" data-ext-idx="${i}" title="Remove">${WorkflowIcons.cross}</button>
+                        </div>`).join('')}
+                </div>
+                <div class="rule-inline-adder">
+                    <select id="new-ext-target" class="rule-select-mini" aria-label="Extract from">
+                        <option value="body_json">Body (JSON path)</option>
+                        <option value="header">Header</option>
+                        <option value="status">Status code</option>
+                    </select>
+                    <input type="text" id="new-ext-path" class="rule-input-mini" placeholder="data.id or [0].token">
+                    <input type="text" id="new-ext-var" class="rule-input-mini" placeholder="Variable name">
+                    <label class="rule-checkbox-label" title="Also save to the active environment">
+                        <input type="checkbox" id="new-ext-env"><span>Env</span>
+                    </label>
+                    <button type="button" class="primary-btn mini-btn" id="new-ext-btn">${WorkflowIcons.plus} Add</button>
+                </div>
+            </div>
+
+            <div class="step-inspector-panel" id="panel-assertions" ${panelStyle('assertions')}>
+                <p class="step-panel-hint">The workflow stops at this step if any check fails. With no checks, any 2xx/3xx status passes.</p>
+                <div class="rule-list">
+                    ${assertions.length === 0 ? `<div class="rule-empty">No assertions yet.</div>` : assertions.map((a, i) => {
+                        const aRes = res?.assertions?.[i];
+                        return `
+                        <div class="rule-row ${aRes ? (aRes.passed ? 'passed' : 'failed') : ''}" ${aRes ? `title="${DOM.escapeHTML(aRes.message)}"` : ''}>
+                            ${aRes ? (aRes.passed ? WorkflowIcons.check : WorkflowIcons.cross) : ''}
+                            <span class="rule-row-source">${DOM.escapeHTML(describeAssertion(a))}</span>
+                            ${aRes && !aRes.passed ? `<span class="rule-row-msg">${DOM.escapeHTML(aRes.message)}</span>` : ''}
+                            <button class="chip-remove-btn delete-ass-chip" data-ass-idx="${i}" title="Remove">${WorkflowIcons.cross}</button>
+                        </div>`;
+                    }).join('')}
+                </div>
+                <div class="rule-inline-adder">
+                    <select id="new-ass-type" class="rule-select-mini" aria-label="Assertion type">
+                        <option value="status_equals">Status equals</option>
+                        <option value="response_time_lt">Time under (ms)</option>
+                        <option value="body_contains">Body contains</option>
+                        <option value="json_path_exists">JSON path exists</option>
+                        <option value="json_path_equals">JSON path equals</option>
+                    </select>
+                    <input type="text" id="new-ass-path" class="rule-input-mini" placeholder="JSON path, e.g. data[0].id" style="display:none">
+                    <input type="text" id="new-ass-val" class="rule-input-mini" placeholder="Expected, e.g. 200">
+                    <button type="button" class="primary-btn mini-btn" id="new-ass-btn">${WorkflowIcons.plus} Add</button>
+                </div>
+            </div>
+
+            <div class="step-inspector-panel" id="panel-response" ${panelStyle('response')}>
                 ${res ? `
                     <div class="step-response-summary">
-                        <span class="badge ${res.passed ? 'status-green' : 'status-red'}">${res.status || '0'} ${DOM.escapeHTML(res.statusText || '')}</span>
-                        <span class="badge badge-default">${WorkflowIcons.clock} ${res.duration}ms</span>
-                        <span class="badge ${res.passed ? 'status-green' : 'status-red'}">${res.passed ? 'All Assertions Passed' : 'Assertion Failed'}</span>
+                        <span class="badge ${res.status >= 200 && res.status < 400 ? 'status-green' : 'status-red'}">${res.status || 0} ${DOM.escapeHTML(res.statusText || '')}</span>
+                        <span class="badge badge-default">${res.duration}ms</span>
+                        <span class="badge ${res.passed ? 'status-green' : 'status-red'}">${res.passed ? 'Passed' : 'Failed'}</span>
                     </div>
-                    <div style="font-size:11px;color:#8c90a4;margin-top:4px;">Response Body:</div>
-                    <pre class="step-response-pre">${DOM.escapeHTML(typeof res.data === 'object' ? JSON.stringify(res.data, null, 2) : String(res.data || 'No content'))}</pre>
+                    ${res.error ? `<div class="step-response-error">${DOM.escapeHTML(res.error)}</div>` : ''}
+                    ${res.attempts > 1 ? `<p class="step-panel-hint">Took ${res.attempts} attempts.</p>` : ''}
+                    ${renderScriptResults((res.assertions || []).filter(a => a.type === 'script').map(a => ({ name: a.message, passed: a.passed })), res.logs)}
+                    <pre class="step-response-pre">${DOM.escapeHTML(res.data == null || res.data === '' ? 'No content' : (typeof res.data === 'object' ? JSON.stringify(res.data, null, 2) : String(res.data)))}</pre>
                 ` : `
-                    <div style="text-align:center; padding: 40px 10px; color: #7b8098; font-size: 12px;">
-                        <p>No response recorded yet for this step.</p>
-                        <button class="primary-btn mini-btn" id="response-run-now-btn" style="margin-top:8px;">Run This Step Now</button>
+                    <div class="chain-empty-state">
+                        <p>This step hasn't run yet.</p>
+                        <button class="primary-btn mini-btn" id="response-run-now-btn">Run step</button>
                     </div>
                 `}
             </div>
         `;
 
-        const mobileDetailLabel = document.getElementById('mobile-detail-nav-label');
-        if (mobileDetailLabel) {
-            mobileDetailLabel.textContent = step.name ? step.name.slice(0, 16) : 'Inspector';
-        }
-
-        bindDetailPaneEvents(step, chain);
+        bindDetailPaneEvents(step);
     };
 
-    // Bind event handlers within Detail Pane (Surgical non-destructive updates)
-    const bindDetailPaneEvents = (step, chain) => {
+    const bindDetailPaneEvents = (step) => {
         const detailPane = document.getElementById('chain-detail-pane');
         if (!detailPane) return;
+        const $ = (id) => document.getElementById(id);
+        // Apply a change to the rendered copy and to storage
+        const update = (fn) => { fn(step); mutateStep(step.id, fn); };
 
-        // 1. Step Name
-        const nameInput = document.getElementById('step-name-input');
-        if (nameInput) {
-            nameInput.addEventListener('input', (e) => {
-                step.name = e.target.value.trim() || 'Untitled';
-                StorageService.saveChain(chain);
-                // Update master item title directly without re-render
-                const masterItem = document.querySelector(`.chain-master-item[data-step-id="${step.id}"] .step-item-name`);
-                if (masterItem) {
-                    masterItem.textContent = step.name;
-                    masterItem.title = step.name;
-                }
-            });
-        }
-
-        // 2. Step Method
-        const methodSelect = document.getElementById('step-method-select');
-        if (methodSelect) {
-            methodSelect.addEventListener('change', (e) => {
-                step.method = e.target.value;
-                StorageService.saveChain(chain);
-                // Update method badge in master list
-                const badge = document.querySelector(`.chain-master-item[data-step-id="${step.id}"] .step-method-badge`);
-                if (badge) {
-                    badge.textContent = step.method;
-                    badge.className = `step-method-badge ${DOM.getMethodColor(step.method)}`;
-                }
-            });
-        }
-
-        // 3. Step URL + Inline {{ autocomplete
-        const urlInput = document.getElementById('step-url-input');
-        if (urlInput) {
-            urlInput.addEventListener('input', (e) => {
-                step.url = e.target.value;
-                StorageService.saveChain(chain);
-                // Trigger variable autocomplete if user just typed {{
-                if (e.target.value.slice(0, e.target.selectionStart).endsWith('{{')) {
-                    showVariableAutocomplete(urlInput);
-                }
-            });
-        }
-
-        // URL Variable Inserter Button
-        document.getElementById('step-url-var-btn')?.addEventListener('click', (e) => {
-            showVariableAutocomplete(urlInput, e.currentTarget);
+        $('step-name-input')?.addEventListener('input', (e) => {
+            const name = e.target.value.trim() || 'Untitled';
+            update(s => { s.name = name; });
+            const el = document.querySelector(`.chain-master-item[data-step-id="${CSS.escape(step.id)}"] .step-item-name`);
+            if (el) { el.textContent = name; el.title = name; }
         });
 
-        // 4. Tab Navigation
+        $('step-method-select')?.addEventListener('change', (e) => {
+            const method = e.target.value;
+            update(s => { s.method = method; });
+            e.target.className = `step-detail-method-select ${DOM.getMethodColor(method)}`;
+            renderMasterList();
+        });
+
+        const urlInput = $('step-url-input');
+        urlInput?.addEventListener('input', (e) => {
+            const url = e.target.value;
+            update(s => { s.url = url; });
+        });
+        $('step-url-var-btn')?.addEventListener('click', (e) => showVariableAutocomplete(urlInput, e.currentTarget));
+
         detailPane.querySelectorAll('.step-inspector-tab').forEach(tabBtn => {
             tabBtn.addEventListener('click', () => {
                 activeInspectorTab = tabBtn.dataset.tab;
-                detailPane.querySelectorAll('.step-inspector-tab').forEach(b => b.classList.remove('active'));
-                tabBtn.classList.add('active');
-                detailPane.querySelectorAll('.step-inspector-panel').forEach(p => p.style.display = 'none');
-                const activePanel = document.getElementById(`panel-${activeInspectorTab}`);
-                if (activePanel) activePanel.style.display = 'flex';
+                detailPane.querySelectorAll('.step-inspector-tab').forEach(b => b.classList.toggle('active', b === tabBtn));
+                detailPane.querySelectorAll('.step-inspector-panel').forEach(p => {
+                    p.style.display = p.id === `panel-${activeInspectorTab}` ? '' : 'none';
+                });
             });
         });
 
-        // 5. Auth Override Toggle & Custom Fields
-        const authOverrideChk = document.getElementById('step-auth-override-chk');
-        if (authOverrideChk) {
-            authOverrideChk.addEventListener('change', (e) => {
-                if (e.target.checked) {
-                    step.authType = step.authType && step.authType !== 'inherit' ? step.authType : 'bearer';
-                } else {
-                    step.authType = 'inherit';
-                }
-                StorageService.saveChain(chain);
-                renderDetailPane(step.id);
-            });
-        }
-
-        const customAuthType = document.getElementById('step-custom-authtype');
-        if (customAuthType) {
-            customAuthType.addEventListener('change', (e) => {
-                step.authType = e.target.value;
-                StorageService.saveChain(chain);
-                renderDetailPane(step.id);
-            });
-        }
-
-        document.getElementById('step-auth-token-inp')?.addEventListener('input', (e) => {
-            step.authToken = e.target.value;
-            StorageService.saveChain(chain);
+        // Auth
+        $('step-auth-override-chk')?.addEventListener('change', (e) => {
+            const checked = e.target.checked;
+            update(s => { s.authType = checked ? (s.authType && s.authType !== 'inherit' ? s.authType : 'bearer') : 'inherit'; });
+            renderDetailPane(step.id);
         });
-        document.getElementById('step-auth-keyname-inp')?.addEventListener('input', (e) => {
-            step.apiKeyName = e.target.value;
-            StorageService.saveChain(chain);
+        $('step-custom-authtype')?.addEventListener('change', (e) => {
+            const type = e.target.value;
+            update(s => { s.authType = type; });
+            renderDetailPane(step.id);
         });
-        document.getElementById('step-auth-keyval-inp')?.addEventListener('input', (e) => {
-            step.apiKeyValue = e.target.value;
-            StorageService.saveChain(chain);
-        });
-        document.getElementById('step-auth-user-inp')?.addEventListener('input', (e) => {
-            step.authUser = e.target.value;
-            StorageService.saveChain(chain);
-        });
-        document.getElementById('step-auth-pass-inp')?.addEventListener('input', (e) => {
-            step.authPass = e.target.value;
-            StorageService.saveChain(chain);
+        detailPane.querySelectorAll('[data-step-field]').forEach(inp => {
+            const handler = () => {
+                const field = inp.dataset.stepField;
+                const value = inp.value;
+                update(s => { s[field] = value; });
+            };
+            inp.addEventListener('input', handler);
+            inp.addEventListener('change', handler);
         });
 
-        // 6. Headers
-        const headersTextarea = document.getElementById('step-headers-textarea');
-        if (headersTextarea) {
-            headersTextarea.addEventListener('input', (e) => {
-                step.headers = parseHeadersText(e.target.value);
-                StorageService.saveChain(chain);
-                if (e.target.value.slice(0, e.target.selectionStart).endsWith('{{')) {
-                    showVariableAutocomplete(headersTextarea);
-                }
-            });
-            document.getElementById('step-headers-var-btn')?.addEventListener('click', (e) => {
-                showVariableAutocomplete(headersTextarea, e.currentTarget);
-            });
-        }
+        // Headers
+        const headersTextarea = $('step-headers-textarea');
+        headersTextarea?.addEventListener('input', () => {
+            const headers = parseHeadersText(headersTextarea.value);
+            update(s => { s.headers = headers; });
+        });
+        $('step-headers-var-btn')?.addEventListener('click', (e) => showVariableAutocomplete(headersTextarea, e.currentTarget));
 
-        // 7. Body & Format
-        const bodyTextarea = document.getElementById('step-body-textarea');
-        if (bodyTextarea) {
-            bodyTextarea.addEventListener('input', (e) => {
-                step.body = e.target.value;
-                StorageService.saveChain(chain);
-                if (e.target.value.slice(0, e.target.selectionStart).endsWith('{{')) {
-                    showVariableAutocomplete(bodyTextarea);
-                }
-            });
-            document.getElementById('step-body-var-btn')?.addEventListener('click', (e) => {
-                showVariableAutocomplete(bodyTextarea, e.currentTarget);
-            });
-        }
+        // Query params
+        $('step-params-textarea')?.addEventListener('input', (e) => {
+            const params = parseParamsText(e.target.value);
+            update(s => { s.params = params; });
+        });
 
-        const bodyFormatSelect = document.getElementById('step-bodyformat-select');
-        if (bodyFormatSelect) {
-            bodyFormatSelect.addEventListener('change', (e) => {
-                step.bodyFormat = e.target.value;
-                StorageService.saveChain(chain);
-            });
-        }
+        // Run options
+        detailPane.querySelectorAll('[data-step-num]').forEach(inp => inp.addEventListener('input', () => {
+            const field = inp.dataset.stepNum;
+            const value = inp.value === '' ? null : Math.max(0, Number(inp.value) || 0);
+            update(s => { if (value === null) delete s[field]; else s[field] = value; });
+        }));
 
-        // 8. Delete Extraction Chip
+        // Scripts
+        [['step-prescript', 'preScript'], ['step-testscript', 'testScript']].forEach(([id, field]) => {
+            $(id)?.addEventListener('input', (e) => {
+                const code = e.target.value;
+                update(s => { s[field] = code; });
+                const tabBtn = detailPane.querySelector('.step-inspector-tab[data-tab="scripts"]');
+                const has = ScriptRunner.hasCode(step.preScript) || ScriptRunner.hasCode(step.testScript);
+                if (tabBtn && has !== !!tabBtn.querySelector('.tab-dot')) tabBtn.innerHTML = `Scripts${has ? ' <span class="tab-dot"></span>' : ''}`;
+            });
+        });
+
+        $('detail-run-from-btn')?.addEventListener('click', () => runWorkflow({ startStepId: step.id }));
+
+        // Body
+        const bodyTextarea = $('step-body-textarea');
+        bodyTextarea?.addEventListener('input', () => {
+            const body = bodyTextarea.value;
+            update(s => { s.body = body; });
+        });
+        $('step-body-var-btn')?.addEventListener('click', (e) => showVariableAutocomplete(bodyTextarea, e.currentTarget));
+        $('step-bodyformat-select')?.addEventListener('change', (e) => {
+            const fmt = e.target.value;
+            update(s => { s.bodyFormat = fmt; });
+            const raw = isRawBodyFormat(fmt);
+            bodyTextarea.style.display = raw ? '' : 'none';
+            $('step-body-var-btn').style.display = raw ? '' : 'none';
+            $('step-body-hint').style.display = raw ? 'none' : '';
+        });
+
+        // Extracts
         detailPane.querySelectorAll('.delete-ext-chip').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                e.stopPropagation();
+            btn.addEventListener('click', () => {
                 const idx = parseInt(btn.dataset.extIdx, 10);
-                if (!isNaN(idx)) {
-                    step.extracts.splice(idx, 1);
-                    StorageService.saveChain(chain);
-                    renderDetailPane(step.id);
-                }
+                update(s => { s.extracts.splice(idx, 1); });
+                renderDetailPane(step.id);
             });
         });
-
-        // Add Extraction
-        const newExtTarget = document.getElementById('new-ext-target');
-        const newExtPath = document.getElementById('new-ext-path');
-        if (newExtTarget && newExtPath) {
-            newExtTarget.addEventListener('change', () => {
-                newExtPath.style.display = newExtTarget.value === 'status' ? 'none' : 'block';
+        const newExtTarget = $('new-ext-target');
+        const newExtPath = $('new-ext-path');
+        newExtTarget?.addEventListener('change', () => {
+            newExtPath.style.display = newExtTarget.value === 'status' ? 'none' : '';
+            newExtPath.placeholder = newExtTarget.value === 'header' ? 'Header name, e.g. X-Request-Id' : 'data.id or [0].token';
+        });
+        const addExtract = () => {
+            const target = newExtTarget.value;
+            const path = newExtPath.value.trim();
+            const varName = $('new-ext-var').value.trim().replace(/^\{\{|\}\}$/g, '');
+            const saveToEnv = $('new-ext-env').checked;
+            if (target !== 'status' && !path) return Toast.show(target === 'header' ? 'Enter a header name' : 'Enter a JSON path', 'error');
+            if (!varName) return Toast.show('Enter a variable name', 'error');
+            update(s => {
+                s.extracts = s.extracts || [];
+                s.extracts.push({ id: 'ext_' + Date.now(), target, sourcePath: target === 'status' ? '' : path, variableName: varName, saveToEnv });
             });
-        }
-
-        document.getElementById('new-ext-btn')?.addEventListener('click', () => {
-            const target = document.getElementById('new-ext-target')?.value || 'body_json';
-            const path = document.getElementById('new-ext-path')?.value.trim() || '';
-            const varName = document.getElementById('new-ext-var')?.value.trim().replace(/^\{\{|\}\}$/g, '') || '';
-            const saveToEnv = !!document.getElementById('new-ext-env')?.checked;
-
-            if (!varName) {
-                return Toast.show("Please enter a variable name for the extraction", "error");
-            }
-
-            step.extracts = step.extracts || [];
-            step.extracts.push({
-                id: 'ext_' + Date.now(),
-                target,
-                sourcePath: path,
-                variableName: varName,
-                saveToEnv
-            });
-            StorageService.saveChain(chain);
             renderDetailPane(step.id);
-            Toast.show(`Added extract -> {{${varName}}}`);
-        });
+            Toast.show(`Added extract {{${varName}}}`);
+        };
+        $('new-ext-btn')?.addEventListener('click', addExtract);
+        [newExtPath, $('new-ext-var')].forEach(el => el?.addEventListener('keydown', (e) => { if (e.key === 'Enter') addExtract(); }));
 
-        // 9. Delete Assertion Chip
+        // Assertions
         detailPane.querySelectorAll('.delete-ass-chip').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                e.stopPropagation();
+            btn.addEventListener('click', () => {
                 const idx = parseInt(btn.dataset.assIdx, 10);
-                if (!isNaN(idx)) {
-                    step.assertions.splice(idx, 1);
-                    StorageService.saveChain(chain);
-                    renderDetailPane(step.id);
-                }
+                update(s => { s.assertions.splice(idx, 1); });
+                renderDetailPane(step.id);
             });
         });
-
-        // Add Assertion
-        const newAssType = document.getElementById('new-ass-type');
-        const newAssPath = document.getElementById('new-ass-path');
-        if (newAssType && newAssPath) {
-            newAssType.addEventListener('change', () => {
-                newAssPath.style.display = newAssType.value.startsWith('json_path') ? 'block' : 'none';
+        const newAssType = $('new-ass-type');
+        const newAssPath = $('new-ass-path');
+        const newAssVal = $('new-ass-val');
+        newAssType?.addEventListener('change', () => {
+            const t = newAssType.value;
+            newAssPath.style.display = t.startsWith('json_path') ? '' : 'none';
+            newAssVal.style.display = t === 'json_path_exists' ? 'none' : '';
+            newAssVal.placeholder = t === 'response_time_lt' ? 'Max ms, e.g. 1000' : (t === 'body_contains' ? 'Text to find' : 'Expected, e.g. 200');
+        });
+        const addAssertion = () => {
+            const type = newAssType.value;
+            const path = newAssPath.value.trim();
+            const val = newAssVal.value.trim();
+            if (type.startsWith('json_path') && !path) return Toast.show('Enter a JSON path', 'error');
+            if (type !== 'json_path_exists' && !val) return Toast.show('Enter an expected value', 'error');
+            update(s => {
+                s.assertions = s.assertions || [];
+                s.assertions.push({ id: 'ass_' + Date.now(), type, path, value: type === 'json_path_exists' ? path : val });
             });
-        }
-
-        document.getElementById('new-ass-btn')?.addEventListener('click', () => {
-            const type = document.getElementById('new-ass-type')?.value || 'status_equals';
-            const path = document.getElementById('new-ass-path')?.value.trim() || '';
-            const val = document.getElementById('new-ass-val')?.value.trim() || '';
-
-            if (type.startsWith('json_path') && !path) {
-                return Toast.show("Please enter a JSON path", "error");
-            }
-            if (!val) {
-                return Toast.show("Please enter an expected value", "error");
-            }
-
-            step.assertions = step.assertions || [];
-            step.assertions.push({
-                id: 'ass_' + Date.now(),
-                type,
-                path,
-                value: val
-            });
-            StorageService.saveChain(chain);
             renderDetailPane(step.id);
-            Toast.show(`Added assertion`);
-        });
+            Toast.show('Added assertion');
+        };
+        $('new-ass-btn')?.addEventListener('click', addAssertion);
+        [newAssPath, newAssVal].forEach(el => el?.addEventListener('keydown', (e) => { if (e.key === 'Enter') addAssertion(); }));
 
-        // 10. Run Single Step
+        // Run this step only
         const runSingleStep = async () => {
             if (isWorkflowRunning) return;
+            const chain = getActiveChain();
+            const freshStep = chain?.steps?.find(s => s.id === step.id);
+            if (!freshStep) return;
+
             isWorkflowRunning = true;
-
-            const runBtn = document.getElementById('detail-run-step-btn');
-            if (runBtn) {
-                runBtn.innerHTML = `${WorkflowIcons.spinner} <span>Running...</span>`;
-                runBtn.disabled = true;
-            }
-
-            // Update master item status
-            const masterItem = document.querySelector(`.chain-master-item[data-step-id="${step.id}"]`);
-            if (masterItem) {
-                masterItem.classList.add('is-running');
-                const pill = masterItem.querySelector('.step-item-status-pill');
-                if (pill) {
-                    pill.className = 'step-item-status-pill running';
-                    pill.textContent = 'Running...';
-                }
-            }
+            runningStepId = freshStep.id;
+            const runBtn = $('detail-run-step-btn');
+            if (runBtn) runBtn.disabled = true;
+            renderMasterList();
+            updateRibbonUI('Running…', '');
 
             try {
-                const res = await ChainService.executeStep(step, activeRuntimeContext, chain.auth);
-                lastWorkflowResults[step.id] = res;
-
-                if (res.extracted) {
-                    Object.assign(activeRuntimeContext, res.extracted);
-                }
-
-                updateRibbonUI(res.passed ? 'Step Passed' : 'Step Failed', `${res.duration}ms`, chain.steps.length);
-
-                // Update master item visually
-                if (masterItem) {
-                    masterItem.classList.remove('is-running');
-                    masterItem.classList.remove('is-passed', 'is-failed');
-                    masterItem.classList.add(res.passed ? 'is-passed' : 'is-failed');
-                    const pill = masterItem.querySelector('.step-item-status-pill');
-                    if (pill) {
-                        pill.className = `step-item-status-pill ${res.passed ? 'passed' : 'failed'}`;
-                        pill.textContent = `${res.status} (${res.duration}ms)`;
-                    }
-                }
-
-                // Switch to response tab to show results
-                activeInspectorTab = 'response';
-                renderDetailPane(step.id);
-
-                Toast.show(
-                    res.passed ? `Step succeeded (${res.status} in ${res.duration}ms)` : `Step failed: ${res.error || 'Assertion failed'}`,
-                    res.passed ? 'success' : 'error'
-                );
+                const res = await ChainService.executeStep(freshStep, activeRuntimeContext, chain.auth);
+                lastWorkflowResults[freshStep.id] = res;
+                Object.assign(activeRuntimeContext, res.extracted || {});
+                updateRibbonUI(res.passed ? 'Step passed' : 'Step failed', `${res.duration}ms`);
+                Toast.show(res.passed ? `Step passed (${res.status} in ${res.duration}ms)` : `Step failed: ${res.error || 'assertion failed'}`, res.passed ? 'success' : 'error');
             } catch (err) {
+                updateRibbonUI('Step failed', '');
                 Toast.show(`Execution error: ${err.message}`, 'error');
             } finally {
                 isWorkflowRunning = false;
-                if (runBtn) {
-                    runBtn.innerHTML = `${WorkflowIcons.play} <span>Run Step</span>`;
-                    runBtn.disabled = false;
-                }
+                runningStepId = null;
+                activeInspectorTab = 'response';
+                renderMasterList();
+                if (selectedStepId === freshStep.id) renderDetailPane(freshStep.id);
             }
         };
+        $('detail-run-step-btn')?.addEventListener('click', runSingleStep);
+        $('response-run-now-btn')?.addEventListener('click', runSingleStep);
 
-        document.getElementById('detail-run-step-btn')?.addEventListener('click', runSingleStep);
-        document.getElementById('response-run-now-btn')?.addEventListener('click', runSingleStep);
+        $('mobile-back-to-steps-btn')?.addEventListener('click', () => setMobileWorkflowView('master'));
 
-        // Mobile Back to Steps
-        document.getElementById('mobile-back-to-steps-btn')?.addEventListener('click', () => {
-            setMobileWorkflowView('master');
-        });
-
-        // 11. Load Step into Request Editor
-        document.getElementById('detail-load-step-btn')?.addEventListener('click', () => {
-            const methodSelect = document.getElementById('method-select');
-            const urlInput = document.getElementById('url-input');
-            const headersEditor = document.getElementById('headers-editor');
-            const bodyEditor = document.getElementById('body-editor');
-            const bodyTypeSelect = document.getElementById('body-type-select');
-
-            if (methodSelect) {
-                methodSelect.value = step.method || 'GET';
-                DOM.updateMethodBadge(methodSelect.value);
+        // Open step in the main request editor
+        $('detail-load-step-btn')?.addEventListener('click', () => {
+            const chain = getActiveChain();
+            const s = chain?.steps?.find(x => x.id === step.id);
+            if (!s) return;
+            const data = {
+                ...ChainService.resolveAuth(s, chain.auth),
+                url: s.url || '',
+                method: s.method || 'GET',
+                params: s.params || {},
+                headers: s.headers || {},
+                bodyFormat: s.bodyFormat || 'none',
+                body: s.body || '',
+                rawFormData: s.rawFormData,
+                binaryFile: s.binaryFile
+            };
+            if (data.bodyFormat === 'urlencoded') {
+                // The editor uses key/value rows for urlencoded bodies
+                data.rawUrlencoded = [...new URLSearchParams((s.body || '').split('\n').map(l => l.trim()).filter(Boolean).join('&'))]
+                    .map(([key, value]) => ({ key, value, enabled: true }));
+                data.body = '';
             }
-            if (urlInput) urlInput.value = step.url || '';
-            if (headersEditor) headersEditor.value = stringifyHeaders(step.headers);
-            if (bodyTypeSelect) {
-                bodyTypeSelect.value = step.bodyFormat || (step.method === 'GET' ? 'none' : 'json');
-                document.getElementById('body-content')?.classList.toggle('hidden', bodyTypeSelect.value === 'none');
-            }
-            if (bodyEditor) bodyEditor.value = step.body || '';
-
-            // Handle Auth
-            const effectiveAuth = (!step.authType || step.authType === 'inherit') ? chain.auth : step;
-            if (effectiveAuth) {
-                const authTypeSelect = document.getElementById('auth-type-select');
-                if (authTypeSelect) {
-                    authTypeSelect.value = effectiveAuth.type || effectiveAuth.authType || 'none';
-                    authTypeSelect.dispatchEvent(new Event('change'));
-                }
-            }
-
+            data.preScript = s.preScript || '';
+            data.testScript = s.testScript || '';
+            openRequest(data);
             document.getElementById('chains-modal')?.classList.add('hidden');
-            Toast.show(`Loaded "${step.name}" into Request Editor`);
+            Toast.show(`Opened "${stripStepNumber(s.name)}" in the editor`);
         });
 
-        // 12. Delete Step
-        document.getElementById('detail-delete-step-btn')?.addEventListener('click', async () => {
-            if (await Dialog.confirm(`Delete step "${step.name}"?`)) {
-                chain.steps = chain.steps.filter(s => s.id !== step.id);
-                StorageService.saveChain(chain);
-                selectedStepId = chain.steps[0]?.id || null;
-                renderMasterList();
-                renderDetailPane(selectedStepId);
-                updateRibbonUI('Ready', '0ms', chain.steps.length);
-                Toast.show("Step deleted");
-            }
-        });
+        $('detail-delete-step-btn')?.addEventListener('click', () => deleteStep(step.id));
+        $('detail-duplicate-step-btn')?.addEventListener('click', () => duplicateStep(step.id));
     };
 
-    // Render the entire active workflow view (Master + Detail + Meta)
-    const renderActiveWorkflow = () => {
-        const chain = StorageService.getChain(activeChainId);
-        if (!chain) return;
-
-        // Ensure selectedStepId points to a valid step
-        if (!selectedStepId || !chain.steps.some(s => s.id === selectedStepId)) {
-            selectedStepId = chain.steps[0]?.id || null;
+    const deleteStep = async (stepId) => {
+        const chain = getActiveChain();
+        const idx = (chain?.steps || []).findIndex(s => s.id === stepId);
+        if (idx === -1) return;
+        if (!await Dialog.confirm(`Delete step "${stripStepNumber(chain.steps[idx].name)}"?`)) return;
+        const updated = mutateChain(c => { c.steps = c.steps.filter(s => s.id !== stepId); });
+        delete lastWorkflowResults[stepId];
+        if (selectedStepId === stepId) {
+            selectedStepId = updated.steps[Math.min(idx, updated.steps.length - 1)]?.id || null;
         }
+        renderMasterList();
+        renderDetailPane(selectedStepId);
+        updateRibbonUI();
+        Toast.show('Step deleted');
+    };
 
+    const renderActiveWorkflow = () => {
+        const chain = getActiveChain();
+        if (!chain) return;
+        activeChainId = chain.id;
+        if (!selectedStepId || !(chain.steps || []).some(s => s.id === selectedStepId)) {
+            selectedStepId = chain.steps?.[0]?.id || null;
+        }
         renderWorkflowMetaAndAuth();
         renderMasterList();
         renderDetailPane(selectedStepId);
-        updateRibbonUI('Ready', '0ms', (chain.steps || []).length);
+        updateRibbonUI();
     };
 
-    // Workflow Master List event delegation (selection, reorder, checkbox, delete)
-    const setupWorkflowListeners = () => {
-        const masterList = document.getElementById('chain-master-list');
-        if (!masterList) return;
-
-        // Click delegation on master list
-        masterList.addEventListener('click', async (e) => {
-            const chain = StorageService.getChain(activeChainId);
-            if (!chain) return;
-
-            // 1. Step selection
-            const item = e.target.closest('.chain-master-item');
-            if (item && !e.target.closest('button') && !e.target.closest('input')) {
-                const stepId = item.dataset.stepId;
-                if (stepId && stepId !== selectedStepId) {
-                    selectedStepId = stepId;
-                    masterList.querySelectorAll('.chain-master-item').forEach(el => el.classList.remove('is-selected'));
-                    item.classList.add('is-selected');
-                    renderDetailPane(stepId);
-                }
-                setMobileWorkflowView('detail');
-                return;
-            }
-
-            // 2. Move Up
-            const upBtn = e.target.closest('.step-move-up');
-            if (upBtn) {
-                const stepId = upBtn.dataset.stepId;
-                const idx = chain.steps.findIndex(s => s.id === stepId);
-                if (idx > 0) {
-                    const temp = chain.steps[idx];
-                    chain.steps[idx] = chain.steps[idx - 1];
-                    chain.steps[idx - 1] = temp;
-                    StorageService.saveChain(chain);
-                    renderMasterList();
-                }
-                return;
-            }
-
-            // 3. Move Down
-            const downBtn = e.target.closest('.step-move-down');
-            if (downBtn) {
-                const stepId = downBtn.dataset.stepId;
-                const idx = chain.steps.findIndex(s => s.id === stepId);
-                if (idx !== -1 && idx < chain.steps.length - 1) {
-                    const temp = chain.steps[idx];
-                    chain.steps[idx] = chain.steps[idx + 1];
-                    chain.steps[idx + 1] = temp;
-                    StorageService.saveChain(chain);
-                    renderMasterList();
-                }
-                return;
-            }
-
-            // 4. Delete step
-            const delBtn = e.target.closest('.master-delete-step-btn');
-            if (delBtn) {
-                const stepId = delBtn.dataset.stepId;
-                const step = chain.steps.find(s => s.id === stepId);
-                if (step && await Dialog.confirm(`Delete step "${step.name}"?`)) {
-                    chain.steps = chain.steps.filter(s => s.id !== stepId);
-                    StorageService.saveChain(chain);
-                    if (selectedStepId === stepId) {
-                        selectedStepId = chain.steps[0]?.id || null;
-                    }
-                    renderMasterList();
-                    renderDetailPane(selectedStepId);
-                    updateRibbonUI('Ready', '0ms', chain.steps.length);
-                    Toast.show("Step deleted");
-                }
-                return;
-            }
-        });
-
-        // Checkbox toggle delegation
-        masterList.addEventListener('change', (e) => {
-            const chk = e.target.closest('.master-step-checkbox');
-            if (chk) {
-                const chain = StorageService.getChain(activeChainId);
-                const step = chain?.steps?.find(s => s.id === chk.dataset.stepId);
-                if (step) {
-                    step.enabled = chk.checked;
-                    StorageService.saveChain(chain);
-                }
-            }
-        });
-
-        // Mobile Master/Detail switcher tab buttons
-        document.getElementById('mobile-nav-steps-btn')?.addEventListener('click', () => {
-            setMobileWorkflowView('master');
-        });
-        document.getElementById('mobile-nav-detail-btn')?.addEventListener('click', () => {
-            setMobileWorkflowView('detail');
-        });
+    // Switching / deleting workflows mid-run would mix results from two workflows
+    const blockedByRun = () => {
+        if (isWorkflowRunning) Toast.show('Wait for the run to finish (or stop it) first', 'error');
+        return isWorkflowRunning;
     };
 
-    // ----------------------------------------------------
-    // Modal Level Workflow Management Event Listeners
-    // ----------------------------------------------------
-
-    // Workflow Select Change
-    document.getElementById('chain-select')?.addEventListener('change', (e) => {
-        activeChainId = e.target.value;
-        const chain = StorageService.getChain(activeChainId);
-        selectedStepId = chain?.steps?.[0]?.id || null;
+    const resetRunState = () => {
+        lastRunReport = null;
         lastWorkflowResults = {};
         activeRuntimeContext = {};
-        renderActiveWorkflow();
-    });
+        ribbonState = { status: 'Ready', duration: '' };
+    };
 
-    // Default Auth Type Change
-    document.getElementById('workflow-auth-type')?.addEventListener('change', (e) => {
-        const chain = StorageService.getChain(activeChainId);
-        if (!chain) return;
-        chain.auth = chain.auth || {};
-        chain.auth.type = e.target.value;
-        StorageService.saveChain(chain);
-        renderWorkflowMetaAndAuth();
-        const tagEl = document.querySelector('.step-auth-inherited-tag');
-        if (tagEl) {
-            tagEl.innerHTML = `${WorkflowIcons.shield} <span>Inheriting Workflow Auth (${(chain.auth.type || 'NONE').toUpperCase()})</span>`;
+    // Step list interactions (delegated)
+    const masterList = document.getElementById('chain-master-list');
+    Sortable.attach(masterList, {
+        itemSelector: '.chain-master-item',
+        handleSelector: '.drag-handle',
+        onReorder: (from, to) => {
+            if (isWorkflowRunning) {
+                renderMasterList();
+                return Toast.show('Wait for the run to finish before reordering', 'error');
+            }
+            mutateChain(c => { c.steps = Sortable.move(c.steps, from, to); });
+            renderMasterList();
+            if (selectedStepId) renderDetailPane(selectedStepId);
         }
     });
 
-    // New Workflow
-    document.getElementById('new-chain-btn')?.addEventListener('click', async () => {
-        const name = await Dialog.prompt("Create New Workflow", "New API Pipeline", "Workflow Name");
-        if (!name) return;
-        const newChain = {
-            id: 'chain_' + Date.now(),
-            name: name.trim(),
-            description: 'Custom chained sequence of API requests',
-            auth: { type: 'none', token: '', prefix: 'Bearer', user: '', pass: '', keyName: '', keyValue: '', keyAddTo: 'header' },
-            steps: [
-                {
-                    id: 'step_' + Date.now(),
-                    name: '1. Initial Request',
-                    enabled: true,
-                    method: 'GET',
-                    url: 'https://jsonplaceholder.typicode.com/todos/1',
-                    headers: {},
-                    authType: 'inherit',
-                    bodyFormat: 'none',
-                    body: '',
-                    params: {},
-                    extracts: [
-                        { id: 'ext_' + Date.now(), target: 'body_json', sourcePath: 'id', variableName: 'todoId', saveToEnv: false }
-                    ],
-                    assertions: [
-                        { id: 'ass_' + Date.now(), type: 'status_equals', value: '200' }
-                    ]
+    // Self-contained HTML report of the last run (opens in any browser, prints well)
+    const buildRunReport = ({ chain, overall, startStepId, environment }) => {
+        const esc = (v) => DOM.escapeHTML(v == null ? '' : String(v));
+        const when = new Date(overall.startedAt || Date.now());
+        const passedCount = overall.results.filter(r => r.result.passed).length;
+        const stepsById = Object.fromEntries((chain.steps || []).map((st, i) => [st.id, { ...st, index: i + 1 }]));
+        const body = (data) => {
+            const text = data == null || data === '' ? '' : (typeof data === 'object' ? JSON.stringify(data, null, 2) : String(data));
+            return text.length > 20000 ? `${text.slice(0, 20000)}\n… (${text.length - 20000} more characters)` : text;
+        };
+        const status = overall.cancelled ? 'Stopped' : (overall.passed ? 'Passed' : 'Failed');
+        const rows = overall.results.map(({ stepId, stepName, result: r }) => {
+            const st = stepsById[stepId] || {};
+            return `
+            <section class="step ${r.passed ? 'ok' : 'bad'}">
+                <h2><span class="mark">${r.passed ? '✓' : '✗'}</span> ${esc(st.index ? `${st.index}. ` : '')}${esc(String(stepName || '').replace(/^\d+\.\s*/, ''))}</h2>
+                <p class="meta"><b>${esc(st.method || 'GET')}</b> <code>${esc(st.url)}</code></p>
+                <p class="meta">Status <b>${esc(r.status || 0)} ${esc(r.statusText)}</b> · ${esc(r.duration)}ms${r.attempts > 1 ? ` · ${r.attempts} attempts` : ''}</p>
+                ${r.error ? `<p class="err">${esc(r.error)}</p>` : ''}
+                ${(r.assertions || []).length ? `<ul>${r.assertions.map(a => `<li class="${a.passed ? 'ok' : 'bad'}">${a.passed ? '✓' : '✗'} ${esc(a.message)}</li>`).join('')}</ul>` : ''}
+                ${Object.keys(r.extracted || {}).length ? `<p class="meta">Variables: ${Object.entries(r.extracted).map(([k, v]) => `<code>${esc(k)}=${esc(String(v).slice(0, 80))}</code>`).join(' ')}</p>` : ''}
+                ${(r.logs || []).length ? `<details><summary>Console (${r.logs.length})</summary><pre>${esc(r.logs.map(l => l.text).join('\n'))}</pre></details>` : ''}
+                <details><summary>Response body</summary><pre>${esc(body(r.data)) || '(empty)'}</pre></details>
+            </section>`;
+        }).join('');
+        const json = JSON.stringify({ workflow: chain.name, environment, startedAt: when.toISOString(), status, totalDuration: overall.totalDuration, startStep: startStepId || null, results: overall.results.map(({ stepId, stepName, result }) => ({ stepId, stepName, ...result })) });
+        return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(chain.name)}: ${status}</title>
+<style>
+body{font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;max-width:900px;margin:0 auto;padding:24px;color:#1d1f27;background:#fff}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:0 0 6px}.sub{color:#666;margin:0 0 18px}
+.summary{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}.pill{padding:4px 10px;border-radius:999px;background:#f1f2f6;font-weight:600}
+.pill.ok{background:#e3f6e8;color:#13702f}.pill.bad{background:#fde8e8;color:#a61b1b}
+.step{border:1px solid #e2e4ea;border-left:4px solid #2fa84f;border-radius:8px;padding:12px 14px;margin-bottom:12px}
+.step.bad{border-left-color:#d93636}.mark{color:#2fa84f}.step.bad .mark{color:#d93636}
+.meta{margin:2px 0;color:#444}code{font:12px ui-monospace,Menlo,monospace;background:#f4f5f8;padding:1px 4px;border-radius:3px;word-break:break-all}
+ul{margin:6px 0;padding-left:18px}li.ok{color:#13702f}li.bad{color:#a61b1b}.err{color:#a61b1b;font-weight:600}
+pre{white-space:pre-wrap;word-break:break-word;background:#f7f8fa;border:1px solid #eceef2;border-radius:6px;padding:10px;font:12px/1.45 ui-monospace,Menlo,monospace;max-height:400px;overflow:auto}
+summary{cursor:pointer;color:#555;margin-top:6px}@media print{details{display:none}}
+</style></head><body>
+<h1>${esc(chain.name)}</h1>
+<p class="sub">Run ${esc(when.toLocaleString())} · environment <b>${esc(environment)}</b>${startStepId ? ' · started from a later step' : ''}</p>
+<div class="summary"><span class="pill ${overall.passed ? 'ok' : 'bad'}">${status}</span><span class="pill">${passedCount}/${overall.stepCount} steps passed</span><span class="pill">${esc(overall.totalDuration)}ms</span></div>
+${rows || '<p>No steps ran.</p>'}
+<script type="application/json" id="report-data">${json.replace(/</g, '\\u003c')}</script>
+</body></html>`;
+    };
+
+    document.getElementById('chain-report-btn')?.addEventListener('click', () => {
+        if (!lastRunReport) return;
+        const slug = lastRunReport.chain.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'workflow';
+        const stamp = new Date().toISOString().slice(0, 16).replace(/[T:]/g, '-');
+        const blob = new Blob([buildRunReport(lastRunReport)], { type: 'text/html' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `report-${slug}-${stamp}.html`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+    masterList?.addEventListener('click', (e) => {
+        if (e.target.closest('#master-add-step-btn')) {
+            document.getElementById('add-chain-step-btn')?.click();
+            return;
+        }
+
+        const moveBtn = e.target.closest('.step-move-up, .step-move-down');
+        if (moveBtn) {
+            const dir = moveBtn.classList.contains('step-move-up') ? -1 : 1;
+            mutateChain(c => {
+                const idx = c.steps.findIndex(s => s.id === moveBtn.dataset.stepId);
+                const to = idx + dir;
+                if (idx !== -1 && to >= 0 && to < c.steps.length) {
+                    [c.steps[idx], c.steps[to]] = [c.steps[to], c.steps[idx]];
                 }
-            ]
+            });
+            renderMasterList();
+            if (selectedStepId) renderDetailPane(selectedStepId); // step number in header changes
+            return;
+        }
+
+        const delBtn = e.target.closest('.master-delete-step-btn');
+        if (delBtn) {
+            deleteStep(delBtn.dataset.stepId);
+            return;
+        }
+
+        const item = e.target.closest('.chain-master-item');
+        if (item && !e.target.closest('input')) {
+            const stepId = item.dataset.stepId;
+            if (stepId !== selectedStepId) {
+                selectedStepId = stepId;
+                masterList.querySelectorAll('.chain-master-item').forEach(el => el.classList.toggle('is-selected', el === item));
+                renderDetailPane(stepId);
+            }
+            setMobileWorkflowView('detail');
+        }
+    });
+
+    masterList?.addEventListener('change', (e) => {
+        const chk = e.target.closest('.master-step-checkbox');
+        if (!chk) return;
+        mutateStep(chk.dataset.stepId, s => { s.enabled = chk.checked; });
+        renderMasterList();
+    });
+
+    // Workflow-level controls
+    document.getElementById('chain-select')?.addEventListener('change', (e) => {
+        if (blockedByRun()) { e.target.value = activeChainId; return; }
+        activeChainId = e.target.value;
+        selectedStepId = null;
+        resetRunState();
+        renderActiveWorkflow();
+        setMobileWorkflowView('master');
+    });
+
+    document.getElementById('workflow-auth-type')?.addEventListener('change', (e) => {
+        const type = e.target.value;
+        mutateChain(c => { c.auth = { ...DEFAULT_WORKFLOW_AUTH, ...(c.auth || {}), type }; });
+        renderWorkflowMetaAndAuth();
+        if (selectedStepId) renderDetailPane(selectedStepId);
+    });
+
+    document.getElementById('new-chain-btn')?.addEventListener('click', async () => {
+        if (blockedByRun()) return;
+        const name = await Dialog.prompt('New workflow', '', 'Workflow name');
+        if (!name) return;
+        const now = Date.now();
+        const newChain = {
+            id: 'chain_' + now,
+            name,
+            description: 'Custom chained sequence of API requests',
+            auth: { ...DEFAULT_WORKFLOW_AUTH },
+            steps: []
         };
         StorageService.saveChain(newChain);
         activeChainId = newChain.id;
-        selectedStepId = newChain.steps[0].id;
+        selectedStepId = null;
+        resetRunState();
         renderActiveWorkflow();
-        Toast.show("New workflow created");
+        setMobileWorkflowView('master');
+        Toast.show('Workflow created');
     });
 
-    // Toggle Workflow Settings Drawer (Manage)
-    document.getElementById('toggle-workflow-settings-btn')?.addEventListener('click', () => {
+    document.getElementById('toggle-workflow-settings-btn')?.addEventListener('click', (e) => {
         const drawer = document.getElementById('workflow-settings-drawer');
-        const btn = document.getElementById('toggle-workflow-settings-btn');
-        if (drawer) {
-            drawer.classList.toggle('hidden');
-            btn?.classList.toggle('active', !drawer.classList.contains('hidden'));
-        }
+        drawer.classList.toggle('hidden');
+        e.currentTarget.classList.toggle('active', !drawer.classList.contains('hidden'));
     });
 
-    // Duplicate Workflow
     document.getElementById('duplicate-chain-btn')?.addEventListener('click', () => {
-        const chain = StorageService.getChain(activeChainId);
+        if (blockedByRun()) return;
+        const chain = getActiveChain();
         if (!chain) return;
         const dupChain = JSON.parse(JSON.stringify(chain));
         dupChain.id = 'chain_' + Date.now();
         dupChain.name = `${chain.name} (Copy)`;
         StorageService.saveChain(dupChain);
         activeChainId = dupChain.id;
-        selectedStepId = dupChain.steps[0]?.id || null;
+        selectedStepId = dupChain.steps?.[0]?.id || null;
+        resetRunState();
         renderActiveWorkflow();
-        Toast.show("Workflow duplicated");
+        Toast.show('Workflow duplicated');
     });
 
-    // Rename Workflow
-    document.getElementById('rename-chain-btn')?.addEventListener('click', async () => {
-        const chain = StorageService.getChain(activeChainId);
+    document.getElementById('export-chain-btn')?.addEventListener('click', () => {
+        const chain = getActiveChain();
         if (!chain) return;
-        const newName = await Dialog.prompt("Rename Workflow", chain.name, "New Name");
-        if (newName && newName.trim()) {
-            chain.name = newName.trim();
-            StorageService.saveChain(chain);
-            renderWorkflowMetaAndAuth();
-            Toast.show("Workflow renamed");
-        }
+        const slug = chain.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'workflow';
+        Exporter.download(JSON.stringify(BackupService.createWorkflowExport(chain), null, 2), 'json', `workflow-${slug}.json`);
     });
 
-    // Delete Active Workflow
+    document.getElementById('import-chain-file-btn')?.addEventListener('click', () => {
+        if (blockedByRun()) return;
+        Exporter.importJSON((data) => {
+            if (data?.type === 'backup') return Toast.show('That is a full backup. Use Backup in the header to restore it.', 'error');
+            let result;
+            try {
+                result = BackupService.restore(data);
+            } catch (err) {
+                return Toast.show(err.message, 'error');
+            }
+            activeChainId = result.workflow.id;
+            selectedStepId = null;
+            resetRunState();
+            renderActiveWorkflow();
+            setMobileWorkflowView('master');
+            Toast.show(`Imported "${result.workflow.name}"`);
+        });
+    });
+
+    document.getElementById('rename-chain-btn')?.addEventListener('click', async () => {
+        const chain = getActiveChain();
+        if (!chain) return;
+        const newName = await Dialog.prompt('Rename workflow', chain.name, 'Workflow name');
+        if (!newName) return;
+        mutateChain(c => { c.name = newName; });
+        renderWorkflowMetaAndAuth();
+        Toast.show('Workflow renamed');
+    });
+
     document.getElementById('delete-chain-btn')?.addEventListener('click', async () => {
-        const chains = StorageService.getChains();
-        if (chains.length <= 1) {
-            return Toast.show("Cannot delete the only workflow", "error");
+        if (blockedByRun()) return;
+        if (StorageService.getChains().length <= 1) {
+            return Toast.show('Cannot delete the only workflow', 'error');
         }
-        if (await Dialog.confirm("Delete this workflow?")) {
-            StorageService.deleteChain(activeChainId);
-            activeChainId = StorageService.getChains()[0]?.id || 'chain_json_placeholder';
-            selectedStepId = StorageService.getChain(activeChainId)?.steps?.[0]?.id || null;
-            lastWorkflowResults = {};
-            activeRuntimeContext = {};
-            renderActiveWorkflow();
-            Toast.show("Workflow deleted");
-        }
+        if (!await Dialog.confirm(`Delete workflow "${getActiveChain()?.name}"?`)) return;
+        StorageService.deleteChain(activeChainId);
+        activeChainId = StorageService.getChains()[0]?.id;
+        selectedStepId = null;
+        resetRunState();
+        renderActiveWorkflow();
+        Toast.show('Workflow deleted');
     });
 
-    // Restore Verified Sample Workflow
     document.getElementById('reset-sample-chain-btn')?.addEventListener('click', async () => {
-        if (await Dialog.confirm("Reset the sample JSONPlaceholder workflow to its verified defaults?")) {
-            StorageService.restoreDefaultWorkflow();
-            activeChainId = 'chain_json_placeholder';
-            selectedStepId = 'step_fetch_user';
-            lastWorkflowResults = {};
-            activeRuntimeContext = {};
-            renderActiveWorkflow();
-            Toast.show("Sample workflow restored to verified defaults");
-        }
+        if (blockedByRun()) return;
+        if (!await Dialog.confirm('Reset the sample JSONPlaceholder workflow to its defaults?')) return;
+        StorageService.restoreDefaultWorkflow();
+        activeChainId = 'chain_json_placeholder';
+        selectedStepId = 'step_fetch_user';
+        resetRunState();
+        renderActiveWorkflow();
+        Toast.show('Sample workflow restored');
     });
 
-    // Run Entire Workflow Sequentially (Non-destructive live UI updates)
-    document.getElementById('run-all-chain-btn')?.addEventListener('click', async () => {
-        if (isWorkflowRunning) return;
-        const chain = StorageService.getChain(activeChainId);
-        if (!chain || !chain.steps || chain.steps.length === 0) {
-            return Toast.show("No steps in workflow to run", "error");
+    // Run all enabled steps in order. While running, the button becomes Stop.
+    let stopRequested = false;
+    document.getElementById('run-all-chain-btn')?.addEventListener('click', () => {
+        const runBtn = document.getElementById('run-all-chain-btn');
+        if (isWorkflowRunning) {
+            if (runBtn.dataset.mode === 'stop') { // a single-step run can't be stopped
+                stopRequested = true;
+                runBtn.disabled = true;
+                runBtn.innerHTML = `${WorkflowIcons.spinner}<span>Stopping</span>`;
+            }
+            return;
         }
+        runWorkflow();
+    });
+
+    // Runs the active workflow; with startStepId, starts there and reuses variables from earlier runs
+    const runWorkflow = async ({ startStepId = null } = {}) => {
+        if (blockedByRun()) return;
+        const runBtn = document.getElementById('run-all-chain-btn');
+        const chain = getActiveChain();
+        const enabledSteps = (chain?.steps || []).filter(s => s.enabled !== false);
+        if (startStepId && !enabledSteps.some(s => s.id === startStepId)) {
+            return Toast.show('This step is disabled. Enable it to run from here.', 'error');
+        }
+        const fromIndex = startStepId ? enabledSteps.findIndex(s => s.id === startStepId) : 0;
+        const enabledCount = enabledSteps.length - fromIndex;
+        if (!enabledCount) {
+            return Toast.show('No enabled steps to run', 'error');
+        }
+        // Variables the skipped steps produced last time (or the current runtime values)
+        const initialContext = startStepId ? { ...activeRuntimeContext } : {};
 
         isWorkflowRunning = true;
-        const runBtn = document.getElementById('run-all-chain-btn');
-        runBtn.innerHTML = `${WorkflowIcons.spinner} <span>Running...</span>`;
-        runBtn.disabled = true;
+        stopRequested = false;
+        const runBtnHTML = runBtn.innerHTML;
+        runBtn.dataset.mode = 'stop';
+        runBtn.classList.add('is-stop');
+        runBtn.title = 'Stop after the current request';
+        runBtn.innerHTML = `${WorkflowIcons.stop}<span>Stop</span>`;
 
-        lastWorkflowResults = {};
-        activeRuntimeContext = {};
-        updateRibbonUI('Running Step 1...', '0ms', chain.steps.length);
+        if (startStepId) {
+            // Keep earlier steps' results; clear this step and everything after it
+            enabledSteps.slice(fromIndex).forEach(s => { delete lastWorkflowResults[s.id]; });
+            lastRunReport = null;
+            updateRibbonUI();
+        } else {
+            resetRunState();
+        }
+        Object.assign(activeRuntimeContext, initialContext);
+        updateRibbonUI(`Running 1/${enabledCount}`, '');
 
-        const masterList = document.getElementById('chain-master-list');
-
-        const overallResult = await ChainService.runChain(chain, (progress) => {
-            const stepId = progress.stepId;
-            const item = masterList?.querySelector(`.chain-master-item[data-step-id="${stepId}"]`);
-
-            if (progress.status === 'running') {
-                if (item) {
-                    item.classList.remove('is-passed', 'is-failed');
-                    item.classList.add('is-running');
-                    const pill = item.querySelector('.step-item-status-pill');
-                    if (pill) {
-                        pill.className = 'step-item-status-pill running';
-                        pill.textContent = 'Running...';
-                    }
+        let overallResult;
+        try {
+            overallResult = await ChainService.runChain(chain, (progress) => {
+                if (progress.status === 'running') {
+                    runningStepId = progress.stepId;
+                    retryInfo = null;
+                    updateRibbonUI(`Running ${progress.stepIndex + 1}/${enabledCount}`, '');
+                } else if (progress.status === 'retrying') {
+                    retryInfo = { stepId: progress.stepId, attempt: progress.attempt, max: progress.maxRetries };
+                } else {
+                    retryInfo = null;
+                    runningStepId = null;
+                    lastWorkflowResults[progress.stepId] = progress.result;
+                    Object.assign(activeRuntimeContext, progress.runtimeContext || {});
+                    updateRibbonUI();
+                    if (selectedStepId === progress.stepId) renderDetailPane(progress.stepId);
                 }
-                updateRibbonUI(`Running Step ${progress.stepIndex + 1}...`, '...', chain.steps.length);
-            } else {
-                lastWorkflowResults[stepId] = progress.result;
-                if (item) {
-                    item.classList.remove('is-running');
-                    item.classList.add(progress.status === 'passed' ? 'is-passed' : 'is-failed');
-                    const pill = item.querySelector('.step-item-status-pill');
-                    if (pill) {
-                        pill.className = `step-item-status-pill ${progress.status}`;
-                        pill.textContent = `${progress.result?.status || 0} (${progress.result?.duration}ms)`;
-                    }
-                }
-
-                if (selectedStepId === stepId) {
-                    renderDetailPane(stepId);
-                }
-            }
-
-            if (progress.runtimeContext) {
-                Object.assign(activeRuntimeContext, progress.runtimeContext);
-                updateRibbonUI(
-                    progress.status === 'running' ? `Step ${progress.stepIndex + 1}...` : 'Running...',
-                    'Live',
-                    chain.steps.length
-                );
-            }
-        });
-
-        isWorkflowRunning = false;
-        runBtn.innerHTML = `${WorkflowIcons.play} <span>Run Workflow</span>`;
-        runBtn.disabled = false;
-
-        updateRibbonUI(
-            overallResult.passed ? 'Passed' : 'Failed',
-            `${overallResult.totalDuration}ms`,
-            chain.steps.length
-        );
-
-        if (!overallResult.passed) {
-            const failedStep = chain.steps.find(s => lastWorkflowResults[s.id] && !lastWorkflowResults[s.id].passed);
-            if (failedStep) {
-                selectedStepId = failedStep.id;
-                activeInspectorTab = 'response';
                 renderMasterList();
-                renderDetailPane(selectedStepId);
-            }
+            }, () => stopRequested, { startStepId, initialContext });
+        } finally {
+            isWorkflowRunning = false;
+            runningStepId = null;
+            retryInfo = null;
+            delete runBtn.dataset.mode;
+            runBtn.classList.remove('is-stop');
+            runBtn.title = 'Run all enabled steps in order';
+            runBtn.innerHTML = runBtnHTML;
+            runBtn.disabled = false;
         }
 
-        Toast.show(
-            overallResult.passed ? `All steps passed in ${overallResult.totalDuration}ms!` : `Workflow stopped: assertion or request failed`,
-            overallResult.passed ? 'success' : 'error'
-        );
-    });
+        const { passed, cancelled, totalDuration, results } = overallResult;
+        lastRunReport = { chain: getActiveChain(), overall: overallResult, startStepId, environment: StorageService.getActiveProfileName() };
+        updateRibbonUI(cancelled ? 'Stopped' : (passed ? 'Passed' : 'Failed'), `${totalDuration}ms`);
 
-    // Add Blank Step Button
+        const failed = results.find(r => !r.result.passed);
+        if (failed) {
+            selectedStepId = failed.stepId;
+            activeInspectorTab = 'response';
+            renderDetailPane(selectedStepId);
+        }
+        renderMasterList();
+
+        if (cancelled) Toast.show(`Stopped after ${results.length} of ${enabledCount} steps`, 'error');
+        else Toast.show(passed ? `All steps passed in ${totalDuration}ms` : 'Workflow stopped: a step failed', passed ? 'success' : 'error');
+    };
+
+    const appendStep = (step) => {
+        mutateChain(c => { c.steps.push(step); });
+        selectedStepId = step.id;
+        activeInspectorTab = 'request';
+        renderMasterList();
+        renderDetailPane(step.id);
+        updateRibbonUI();
+        setMobileWorkflowView('detail');
+    };
+
+    // Insert a copy right after the original and open it
+    const duplicateStep = (stepId) => {
+        if (blockedByRun()) return;
+        const stamp = Date.now();
+        let newId = null;
+        mutateChain(chain => {
+            const index = chain.steps.findIndex(s => s.id === stepId);
+            if (index === -1) return;
+            const copy = JSON.parse(JSON.stringify(chain.steps[index]));
+            newId = copy.id = `step_${stamp}`;
+            copy.name = `${stripStepNumber(copy.name) || 'Step'} (copy)`;
+            (copy.extracts || []).forEach((x, i) => { x.id = `ext_${stamp}_${i}`; });
+            (copy.assertions || []).forEach((a, i) => { a.id = `ass_${stamp}_${i}`; });
+            chain.steps.splice(index + 1, 0, copy);
+        });
+        if (!newId) return;
+        selectedStepId = newId;
+        renderMasterList();
+        renderDetailPane(newId);
+        Toast.show('Step duplicated');
+    };
+
     document.getElementById('add-chain-step-btn')?.addEventListener('click', () => {
-        const chain = StorageService.getChain(activeChainId);
-        if (!chain) return;
-        const newStepId = 'step_' + Date.now();
-        const stepNum = (chain.steps || []).length + 1;
-        chain.steps.push({
-            id: newStepId,
-            name: `${stepNum}. Step ${stepNum}`,
+        const stepNum = (getActiveChain()?.steps || []).length + 1;
+        appendStep({
+            id: 'step_' + Date.now(),
+            name: `Step ${stepNum}`,
             enabled: true,
             method: 'GET',
-            url: 'https://jsonplaceholder.typicode.com/posts/1',
+            url: '',
             headers: {},
             authType: 'inherit',
             bodyFormat: 'none',
@@ -1890,68 +1870,60 @@ document.addEventListener('DOMContentLoaded', () => {
             extracts: [],
             assertions: [{ id: 'ass_' + Date.now(), type: 'status_equals', value: '200' }]
         });
-        StorageService.saveChain(chain);
-        selectedStepId = newStepId;
-        renderMasterList();
-        renderDetailPane(newStepId);
-        setMobileWorkflowView('detail');
-        Toast.show(`Added Step ${stepNum}`);
+        document.getElementById('step-url-input')?.focus();
     });
 
-    // Import Current Request into Workflow
     document.getElementById('import-current-as-step-btn')?.addEventListener('click', () => {
-        const currentReq = scrapeCurrentState();
-        const chain = StorageService.getChain(activeChainId);
-        if (!chain) return;
-        const newStepId = 'step_' + Date.now();
-        const stepNum = (chain.steps || []).length + 1;
-        let stepName = `${stepNum}. ${currentReq.method} `;
+        const req = scrapeCurrentState();
+        if (!req.url) return Toast.show('The request editor has no URL to import', 'error');
+        let stepName = `${req.method} `;
         try {
-            const urlObj = new URL(currentReq.url);
-            stepName += urlObj.pathname;
+            stepName += new URL(StorageService.applyEnv(req.url)).pathname;
         } catch (e) {
-            stepName += currentReq.url ? currentReq.url.slice(0, 22) : 'Request';
+            stepName += req.url.slice(0, 30);
         }
 
-        chain.steps.push({
-            id: newStepId,
+        let bodyFormat = req.bodyFormat || 'none';
+        let body = req.body || '';
+        if (bodyFormat === 'urlencoded') {
+            // Steps store urlencoded bodies as a raw string
+            const sp = new URLSearchParams();
+            (req.rawUrlencoded || []).filter(p => p.enabled !== false && p.key).forEach(p => sp.append(p.key, p.value || ''));
+            body = sp.toString();
+        }
+
+        // Steps have no params editor, so fold query params into the URL ({{vars}} kept readable)
+        const enc = (v) => encodeURIComponent(v).replace(/%7B%7B(.*?)%7D%7D/g, '{{$1}}');
+        const query = Object.entries(req.params || {}).map(([k, v]) => `${enc(k)}=${enc(v)}`).join('&');
+        const url = query ? req.url + (req.url.includes('?') ? '&' : '?') + query : req.url;
+
+        appendStep({
+            id: 'step_' + Date.now(),
             name: stepName,
             enabled: true,
-            method: currentReq.method || 'GET',
-            url: currentReq.url || '',
-            headers: currentReq.headers || {},
-            authType: 'inherit',
-            authToken: currentReq.authToken || '',
-            authPrefix: currentReq.authPrefix || 'Bearer',
-            authUser: currentReq.authUser || '',
-            authPass: currentReq.authPass || '',
-            apiKeyName: currentReq.apiKeyName || '',
-            apiKeyValue: currentReq.apiKeyValue || '',
-            apiKeyAddTo: currentReq.apiKeyAddTo || 'header',
-            bodyFormat: currentReq.bodyFormat || (currentReq.method === 'GET' ? 'none' : 'json'),
-            body: currentReq.body || '',
-            params: currentReq.params || {},
+            method: req.method || 'GET',
+            url,
+            headers: req.headers || {},
+            // Keep the editor's auth if it had one; otherwise inherit the workflow default
+            authType: req.authType && req.authType !== 'none' ? req.authType : 'inherit',
+            authToken: req.authToken || '',
+            authPrefix: req.authPrefix || 'Bearer',
+            authUser: req.authUser || '',
+            authPass: req.authPass || '',
+            apiKeyName: req.apiKeyName || '',
+            apiKeyValue: req.apiKeyValue || '',
+            apiKeyAddTo: req.apiKeyAddTo || 'header',
+            bodyFormat,
+            body,
+            rawFormData: bodyFormat === 'form-data' ? req.rawFormData : undefined,
+            binaryFile: bodyFormat === 'binary' ? req.binaryFile : undefined,
+            params: {},
             extracts: [],
             assertions: [{ id: 'ass_' + Date.now(), type: 'status_equals', value: '200' }]
         });
-
-        StorageService.saveChain(chain);
-        selectedStepId = newStepId;
-        renderMasterList();
-        renderDetailPane(newStepId);
-        setMobileWorkflowView('detail');
-        Toast.show(`Imported request as Step ${stepNum}`);
+        Toast.show('Imported request as a new step');
     });
 
-    // Save Workflow Button
-    document.getElementById('save-chain-btn')?.addEventListener('click', () => {
-        const chain = StorageService.getChain(activeChainId);
-        if (chain) StorageService.saveChain(chain);
-        renderWorkflowMetaAndAuth();
-        Toast.show("Workflow saved successfully");
-    });
-
-    // Open Workflows Modal Button
     document.getElementById('open-chains-btn')?.addEventListener('click', () => {
         renderActiveWorkflow();
         setMobileWorkflowView('master');
@@ -1960,19 +1932,33 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('chains-modal').classList.remove('hidden');
     });
 
-    setupWorkflowListeners();
-
     // ----------------------------------------------------
     // History & Collections
     // ----------------------------------------------------
+    const timeAgo = (ts) => {
+        if (!ts) return '';
+        const sec = Math.max(0, Math.round((Date.now() - ts) / 1000));
+        if (sec < 60) return 'now';
+        if (sec < 3600) return `${Math.floor(sec / 60)}m`;
+        if (sec < 86400) return `${Math.floor(sec / 3600)}h`;
+        return sec < 604800 ? `${Math.floor(sec / 86400)}d` : new Date(ts).toLocaleDateString();
+    };
+    const matchesQuery = (query, ...fields) => !query || fields.some(f => String(f || '').toLowerCase().includes(query));
+
     const renderHistory = () => {
         const items = StorageService.get('apiHistory');
         const list = document.getElementById('history-list');
-        if (items.length === 0) return list.innerHTML = '<p style="color:#777;text-align:center;padding:20px;">Empty</p>';
-        list.innerHTML = items.map((item, i) => `
+        const searchEl = document.getElementById('history-search');
+        searchEl.classList.toggle('hidden', items.length < 2);
+        if (items.length === 0) return list.innerHTML = '<p class="empty-list">No requests sent yet</p>';
+        const query = searchEl.value.trim().toLowerCase();
+        const rows = items.map((item, i) => ({ item, i })).filter(({ item }) => matchesQuery(query, item.url, item.method));
+        if (!rows.length) return list.innerHTML = '<p class="empty-list">No matching requests</p>';
+        list.innerHTML = rows.map(({ item, i }) => `
             <li class="list-item" data-index="${i}" data-store="apiHistory">
                 <div class="item-info"><span class="hist-method ${DOM.getMethodColor(item.method)}">${item.method}</span><span class="item-url">${DOM.escapeHTML(item.url)}</span></div>
-                <button class="delete-btn">×</button>
+                <span class="item-time" title="${item.timestamp ? new Date(item.timestamp).toLocaleString() : ''}">${timeAgo(item.timestamp)}</span>
+                <button class="delete-btn" aria-label="Remove from history">×</button>
             </li>
         `).join('');
     };
@@ -1980,44 +1966,156 @@ document.addEventListener('DOMContentLoaded', () => {
     const renderCollections = () => {
         const items = StorageService.get('apiCollections');
         const list = document.getElementById('collections-list');
-        if (items.length === 0) return list.innerHTML = '<p style="color:#777;text-align:center;padding:20px;">No Collections Yet</p>';
+        const searchEl = document.getElementById('collections-search');
+        searchEl.classList.toggle('hidden', items.length < 2);
+        if (items.length === 0) return list.innerHTML = '<p class="empty-list">No saved requests yet. Use Save to add one.</p>';
+        const query = searchEl.value.trim().toLowerCase();
         const folders = {};
         items.forEach((item, i) => {
+            if (!matchesQuery(query, item.name, item.url, item.folder, item.method)) return;
             const fName = item.folder || 'Uncategorized';
             if (!folders[fName]) folders[fName] = [];
             folders[fName].push({ ...item, originalIndex: i });
         });
         
-        list.innerHTML = Object.keys(folders).map(folderName => `
+        if (!Object.keys(folders).length) return list.innerHTML = '<p class="empty-list">No matching requests</p>';
+        // Keep folders open across re-renders; while searching (or with a single folder) show them open
+        const wasOpen = new Set([...list.querySelectorAll('.folder-header.open')].map(h => h.dataset.folder));
+        const single = Object.keys(folders).length === 1;
+        list.innerHTML = Object.keys(folders).map(folderName => {
+            const openCls = query || single || wasOpen.has(folderName) ? ' open' : '';
+            return `
             <div class="folder-group">
-                <div class="folder-header">
+                <div class="folder-header${openCls}" data-folder="${DOM.escapeHTML(folderName)}">
                     <svg class="chevron-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
                     <svg class="folder-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
-                    <span>${DOM.escapeHTML(folderName)}</span>
+                    <span class="folder-name">${DOM.escapeHTML(folderName)}</span>
+                    <span class="folder-count">${folders[folderName].length}</span>
+                    <button type="button" class="folder-menu-btn icon-menu-btn" aria-label="Folder actions" title="Folder actions"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
                 </div>
-                <ul class="folder-content">
+                <ul class="folder-content${openCls}" data-folder="${DOM.escapeHTML(folderName)}">
                     ${folders[folderName].map(item => `
                         <li class="list-item" data-index="${item.originalIndex}" data-store="apiCollections">
-                            <div class="item-info"><span class="hist-method ${DOM.getMethodColor(item.method)}">${item.method}</span><span class="item-name">${DOM.escapeHTML(item.name)}</span></div>
-                            <button class="delete-btn">×</button>
+                            ${query ? '' : `<span class="drag-handle" title="Drag to reorder" aria-hidden="true"><svg class="ui-icon" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></span>`}
+                            <div class="item-info"><span class="hist-method ${DOM.getMethodColor(item.method)}">${item.method}</span><span class="item-name" title="${DOM.escapeHTML(item.url || '')}">${DOM.escapeHTML(item.name)}</span></div>
+                            <button type="button" class="item-menu-btn icon-menu-btn" aria-label="Request actions" title="More actions"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
                         </li>`).join('')}
                 </ul>
-            </div>
-        `).join('');
+            </div>`;
+        }).join('');
         list.querySelectorAll('.folder-header').forEach(header => {
-            header.addEventListener('click', () => {
+            header.addEventListener('click', (e) => {
+                if (e.target.closest('.folder-menu-btn')) return openFolderMenu(e.target.closest('.folder-menu-btn'), header.dataset.folder);
                 header.classList.toggle('open');
                 header.nextElementSibling.classList.toggle('open');
             });
         });
+        if (!query) {
+            list.querySelectorAll('.folder-content').forEach(ul => Sortable.attach(ul, {
+                itemSelector: '.list-item',
+                handleSelector: '.drag-handle',
+                onReorder: (from, to) => reorderInFolder(ul.dataset.folder, from, to)
+            }));
+        }
     };
 
+    const folderOf = (item) => item.folder || 'Uncategorized';
+    const existingFolders = () => [...new Set(StorageService.get('apiCollections').map(c => c.folder).filter(Boolean))];
+
+    // Move an item within its folder (indexes are positions inside the folder)
+    const reorderInFolder = (folder, from, to) => {
+        const items = StorageService.get('apiCollections');
+        const positions = items.map((it, i) => (folderOf(it) === folder ? i : -1)).filter(i => i >= 0);
+        const moving = items[positions[from]];
+        const target = items[positions[to]];
+        const rest = items.filter((_, i) => i !== positions[from]);
+        rest.splice(rest.indexOf(target) + (to > from ? 1 : 0), 0, moving);
+        StorageService.set('apiCollections', rest);
+        renderCollections();
+    };
+
+    const keepFolderOpen = (folder) => {
+        renderCollections();
+        const header = [...document.querySelectorAll('#collections-list .folder-header')].find(h => h.dataset.folder === folder);
+        header?.classList.add('open');
+        header?.nextElementSibling?.classList.add('open');
+    };
+
+    const openCollectionItemMenu = (btn, index) => {
+        const items = StorageService.get('apiCollections');
+        const item = items[index];
+        if (!item) return;
+        Menu.toggle(btn, [
+            { label: 'Rename', onClick: async () => {
+                const name = await Dialog.prompt('Rename request', item.name || '', 'Request name');
+                if (!name) return;
+                const all = StorageService.get('apiCollections');
+                const target = all.find(c => c.id === item.id) || all[index];
+                target.name = name;
+                StorageService.set('apiCollections', all);
+                keepFolderOpen(folderOf(target));
+                Toast.show('Request renamed');
+            } },
+            { label: 'Move to folder…', onClick: async () => {
+                const folder = await Dialog.prompt('Move to folder', item.folder || '', 'Folder name (empty for none)', existingFolders());
+                if (folder === null) return;
+                const all = StorageService.get('apiCollections');
+                const target = all.find(c => c.id === item.id) || all[index];
+                target.folder = folder;
+                StorageService.set('apiCollections', all);
+                keepFolderOpen(folderOf(target));
+                Toast.show(folder ? `Moved to "${folder}"` : 'Moved out of its folder');
+            } },
+            { label: 'Duplicate', onClick: () => {
+                const all = StorageService.get('apiCollections');
+                const pos = all.findIndex(c => c.id === item.id);
+                const copy = { ...JSON.parse(JSON.stringify(item)), id: Importers.makeId('col'), name: `${item.name} (copy)` };
+                all.splice(pos === -1 ? all.length : pos + 1, 0, copy);
+                StorageService.set('apiCollections', all);
+                keepFolderOpen(folderOf(item));
+                Toast.show('Request duplicated');
+            } },
+            'separator',
+            { label: 'Delete', danger: true, onClick: () => {
+                StorageService.set('apiCollections', StorageService.get('apiCollections').filter((c, i) => (item.id ? c.id !== item.id : i !== Number(index))));
+                keepFolderOpen(folderOf(item));
+                Toast.show(`Deleted "${item.name}"`);
+            } }
+        ]);
+    };
+
+    const openFolderMenu = (btn, folder) => {
+        const isNone = folder === 'Uncategorized';
+        Menu.toggle(btn, [
+            ...(isNone ? [] : [{ label: 'Rename folder', onClick: async () => {
+                const name = await Dialog.prompt('Rename folder', folder, 'Folder name', existingFolders());
+                if (!name || name === folder) return;
+                const all = StorageService.get('apiCollections').map(c => (folderOf(c) === folder ? { ...c, folder: name } : c));
+                StorageService.set('apiCollections', all);
+                keepFolderOpen(name);
+                Toast.show('Folder renamed');
+            } }]),
+            { label: isNone ? 'Delete these requests' : 'Delete folder', danger: true, onClick: async () => {
+                const count = StorageService.get('apiCollections').filter(c => folderOf(c) === folder).length;
+                if (!await Dialog.confirm(`Delete "${folder}" and its ${count} request${count === 1 ? '' : 's'}?`, { confirmText: 'Delete' })) return;
+                StorageService.set('apiCollections', StorageService.get('apiCollections').filter(c => folderOf(c) !== folder));
+                renderCollections();
+                Toast.show('Folder deleted');
+            } }
+        ]);
+    };
+
+    document.getElementById('history-search').addEventListener('input', renderHistory);
+    document.getElementById('collections-search').addEventListener('input', renderCollections);
+
     document.getElementById('open-history-btn').addEventListener('click', () => {
+        document.getElementById('history-search').value = '';
         renderHistory();
         document.getElementById('history-modal').classList.remove('hidden');
     });
 
     document.getElementById('open-collections-btn').addEventListener('click', () => {
+        document.getElementById('collections-search').value = '';
         renderCollections();
         document.getElementById('collections-modal').classList.remove('hidden');
     });
@@ -2030,12 +2128,135 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+    // ----------------------------------------------------
+    // Backup & restore
+    // ----------------------------------------------------
+    const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+    const renderBackupSummary = () => {
+        const profiles = StorageService.getProfilesData().profiles || {};
+        const varCount = Object.values(profiles).reduce((sum, vars) => sum + Object.keys(vars || {}).length, 0);
+        const rows = [
+            ['Environments', `${plural(Object.keys(profiles).length, 'profile')}, ${plural(varCount, 'variable')}`],
+            ['Workflows', plural(StorageService.getChains().length, 'workflow')],
+            ['Collections', plural(StorageService.get('apiCollections').length, 'saved request')],
+            ['History', plural(StorageService.get('apiHistory').length, 'request')]
+        ];
+        document.getElementById('backup-summary').innerHTML = rows.map(([k, v]) => `<li><span>${k}</span><strong>${v}</strong></li>`).join('');
+    };
+    document.getElementById('open-backup-btn').addEventListener('click', () => {
+        renderBackupSummary();
+        document.getElementById('backup-modal').classList.remove('hidden');
+    });
+    document.getElementById('download-backup-btn').addEventListener('click', () => {
+        const date = new Date().toISOString().slice(0, 10);
+        const includeSecrets = document.getElementById('backup-include-secrets').checked;
+        Exporter.download(JSON.stringify(BackupService.createBackup({ includeSecrets }), null, 2), 'json', `api-client-pro-backup-${date}.json`);
+    });
+    document.getElementById('restore-backup-btn').addEventListener('click', () => {
+        Exporter.importJSON((data) => {
+            let result;
+            try {
+                result = BackupService.restore(data);
+            } catch (err) {
+                return Toast.show(err.message, 'error');
+            }
+            updateEnvButtonLabel();
+            renderBackupSummary();
+            if (result.kind === 'workflow') return Toast.show(`Imported workflow "${result.workflow.name}"`);
+            const parts = [
+                result.environments && plural(result.environments, 'environment'),
+                result.workflows && plural(result.workflows, 'workflow'),
+                result.collections && plural(result.collections, 'saved request'),
+                result.history && `${result.history} history`
+            ].filter(Boolean);
+            Toast.show(parts.length ? `Restored ${parts.join(', ')}` : 'Nothing to restore in that file');
+        });
+    });
+
+    // Populate the request editor from a saved request / history entry / workflow step
+    const loadRequestIntoEditor = (data) => {
+        document.getElementById('url-input').value = data.url || '';
+        followRedirectsInput.checked = data.followRedirects !== false;
+        timeoutInput.value = data.timeoutSec || '';
+        preScriptInput.value = data.preScript || '';
+        testScriptInput.value = data.testScript || '';
+        updateScriptsDot();
+        updateSettingsIndicator();
+        updateVarWarning();
+        DOM.setDropdown('method-dropdown', data.method || 'GET');
+        
+        // Params
+        document.getElementById('params-list').innerHTML = '';
+        if (Array.isArray(data.rawParams)) {
+            data.rawParams.forEach(p => DOM.addRow('params-list', 'Param Key', 'Value', p.key || '', p.value || '', p.enabled !== false, true));
+        } else {
+            Object.entries(data.params || {}).forEach(([k, v]) => DOM.addRow('params-list', 'Param Key', 'Value', k, v, true, true));
+        }
+
+        // Headers
+        document.getElementById('headers-list').innerHTML = '';
+        if (Array.isArray(data.rawHeaders)) {
+            data.rawHeaders.forEach(h => DOM.addRow('headers-list', 'Header Key', 'Value', h.key || '', h.value || '', h.enabled !== false, true));
+        } else {
+            Object.entries(data.headers || {}).forEach(([k, v]) => DOM.addRow('headers-list', 'Header Key', 'Value', k, v, true, true));
+        }
+        
+        // Body format & contents
+        const format = data.bodyFormat || 'json';
+        DOM.setDropdown('body-format-dropdown', format);
+        updateBodyFormatUI(format);
+        document.getElementById('request-body').value = data.body || '';
+
+        // Restore form-data rows
+        const fdContainer = document.getElementById('form-data-list');
+        fdContainer.innerHTML = '';
+        if (Array.isArray(data.rawFormData)) {
+            data.rawFormData.forEach(f => {
+                const missingFile = f.type === 'file' && !f.value;
+                DOM.addFormDataRow('form-data-list', f.key, f.value, f.type || 'text', missingFile ? '' : f.filename, f.contentType, f.enabled !== false);
+            });
+        }
+
+        // Restore urlencoded rows
+        const urlencContainer = document.getElementById('urlencoded-list');
+        urlencContainer.innerHTML = '';
+        if (Array.isArray(data.rawUrlencoded)) {
+            data.rawUrlencoded.forEach(u => {
+                DOM.addRow('urlencoded-list', 'Key', 'Value', u.key, u.value, u.enabled !== false, true);
+            });
+        }
+
+        // Restore binary file
+        // History entries don't keep file contents; those files must be chosen again
+        if (data.binaryFile && data.binaryFile.base64) {
+            binaryFileState = data.binaryFile;
+            binaryName.textContent = data.binaryFile.name || 'file.bin';
+            const sizeStr = data.binaryFile.size ? (data.binaryFile.size / 1024).toFixed(1) + ' KB' : '';
+            binaryMeta.textContent = `${sizeStr} • ${data.binaryFile.type || 'application/octet-stream'}`;
+            binaryFileInfo.classList.remove('hidden');
+        } else {
+            binaryFileState = null;
+            binaryFileInfo.classList.add('hidden');
+        }
+
+        // Auth
+        const authType = data.authType || 'none';
+        DOM.setDropdown('auth-type-dropdown', authType);
+        renderAuthUI(authType, data);
+        updateTabCounts();
+    };
+
     // Load Request into UI
     document.querySelectorAll('.item-list').forEach(list => {
         list.addEventListener('click', (e) => {
             const li = e.target.closest('.list-item');
             if (!li) return;
             const index = li.dataset.index, store = li.dataset.store;
+            if (e.target.closest('.item-menu-btn')) {
+                e.stopPropagation();
+                return openCollectionItemMenu(e.target.closest('.item-menu-btn'), Number(index));
+            }
+            if (e.target.closest('.drag-handle')) return;
             let items = StorageService.get(store);
 
             if (e.target.classList.contains('delete-btn')) {
@@ -2047,71 +2268,141 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             const data = items[index];
-            if (store === 'apiCollections') currentCollectionId = data.id; 
-            
-            document.getElementById('url-input').value = data.url || '';
-            DOM.setDropdown('method-dropdown', data.method || 'GET');
-            
-            // Params
-            document.getElementById('params-list').innerHTML = '';
-            if (Array.isArray(data.rawParams)) {
-                data.rawParams.forEach(p => DOM.addRow('params-list', 'Param Key', 'Value', p.key || '', p.value || '', p.enabled !== false, true));
-            } else {
-                Object.entries(data.params || {}).forEach(([k, v]) => DOM.addRow('params-list', 'Param Key', 'Value', k, v, true, true));
-            }
-
-            // Headers
-            document.getElementById('headers-list').innerHTML = '';
-            if (Array.isArray(data.rawHeaders)) {
-                data.rawHeaders.forEach(h => DOM.addRow('headers-list', 'Header Key', 'Value', h.key || '', h.value || '', h.enabled !== false, true));
-            } else {
-                Object.entries(data.headers || {}).forEach(([k, v]) => DOM.addRow('headers-list', 'Header Key', 'Value', k, v, true, true));
-            }
-            
-            // Body format & contents
-            const format = data.bodyFormat || 'json';
-            DOM.setDropdown('body-format-dropdown', format);
-            updateBodyFormatUI(format);
-            document.getElementById('request-body').value = data.body || '';
-
-            // Restore form-data rows
-            const fdContainer = document.getElementById('form-data-list');
-            fdContainer.innerHTML = '';
-            if (Array.isArray(data.rawFormData)) {
-                data.rawFormData.forEach(f => {
-                    DOM.addFormDataRow('form-data-list', f.key, f.value, f.type || 'text', f.filename, f.contentType, f.enabled !== false);
-                });
-            }
-
-            // Restore urlencoded rows
-            const urlencContainer = document.getElementById('urlencoded-list');
-            urlencContainer.innerHTML = '';
-            if (Array.isArray(data.rawUrlencoded)) {
-                data.rawUrlencoded.forEach(u => {
-                    DOM.addRow('urlencoded-list', 'Key', 'Value', u.key, u.value, u.enabled !== false, true);
-                });
-            }
-
-            // Restore binary file
-            if (data.binaryFile) {
-                binaryFileState = data.binaryFile;
-                binaryName.textContent = data.binaryFile.name || 'file.bin';
-                const sizeStr = data.binaryFile.size ? (data.binaryFile.size / 1024).toFixed(1) + ' KB' : '';
-                binaryMeta.textContent = `${sizeStr} • ${data.binaryFile.type || 'application/octet-stream'}`;
-                binaryFileInfo.classList.remove('hidden');
-            } else {
-                binaryFileState = null;
-                binaryFileInfo.classList.add('hidden');
-            }
-
-            // Auth
-            const authType = data.authType || 'none';
-            DOM.setDropdown('auth-type-dropdown', authType);
-            renderAuthUI(authType, data);
+            // Collection items stay linked (Save updates them); history entries open as new requests
+            openRequest(data, { collectionId: store === 'apiCollections' ? data.id : null });
 
             li.closest('.modal').classList.add('hidden');
             Toast.show("Request loaded");
         });
+    });
+
+    // ----------------------------------------------------
+    // {{variables}}: autocomplete + warning for ones the active environment doesn't define
+    // ----------------------------------------------------
+    const getEnvSuggestions = () => {
+        const secrets = StorageService.getSecretKeys();
+        return Object.entries(StorageService.getActiveEnv() || {}).map(([name, value]) => ({ name, value: secrets.includes(name) ? '••••••' : value }));
+    };
+    VarAutocomplete.attach(document.getElementById('request-form'), getEnvSuggestions);
+    VarAutocomplete.attach(document.querySelector('.request-config'), getEnvSuggestions);
+    VarAutocomplete.attach(document.getElementById('chain-detail-pane'), () => getAvailableVariables(selectedStepId));
+
+    // Every string that is actually sent for the current body format / auth type
+    const collectRequestStrings = (state) => {
+        const strings = [state.url, ...Object.entries(state.params || {}).flat(), ...Object.entries(state.headers || {}).flat()];
+        if (['json', 'xml', 'text'].includes(state.bodyFormat)) strings.push(state.body);
+        if (state.bodyFormat === 'urlencoded') (state.rawUrlencoded || []).filter(r => r.enabled !== false).forEach(r => strings.push(r.key, r.value));
+        if (state.bodyFormat === 'form-data') (state.rawFormData || []).filter(r => r.enabled !== false && r.type !== 'file').forEach(r => strings.push(r.key, r.value));
+        if (state.authType === 'bearer') strings.push(state.authPrefix, state.authToken);
+        if (state.authType === 'basic') strings.push(state.authUser, state.authPass);
+        if (state.authType === 'apikey') strings.push(state.apiKeyName, state.apiKeyValue);
+        return strings;
+    };
+
+    const varWarning = document.getElementById('var-warning');
+    let varWarningFrame = 0;
+    const updateVarWarning = () => {
+        cancelAnimationFrame(varWarningFrame);
+        varWarningFrame = requestAnimationFrame(() => {
+            const missing = StorageService.findUndefinedVars(collectRequestStrings(scrapeCurrentState()));
+            varWarning.classList.toggle('hidden', missing.length === 0);
+            if (!missing.length) return;
+            const names = missing.slice(0, 4).map(n => `<code>{{${DOM.escapeHTML(n)}}}</code>`).join(' ');
+            const more = missing.length > 4 ? ` +${missing.length - 4} more` : '';
+            varWarning.innerHTML = `<span class="var-warning-text">Not set in <strong>${DOM.escapeHTML(StorageService.getActiveProfileName())}</strong>: ${names}${more}</span><button type="button" class="var-warning-btn">Add to environment</button>`;
+        });
+    };
+    varWarning.addEventListener('click', (e) => {
+        if (e.target.closest('.var-warning-btn')) document.getElementById('open-env-btn').click();
+    });
+    ['input', 'change', 'click'].forEach(type => {
+        document.getElementById('request-form').addEventListener(type, updateVarWarning);
+        document.querySelector('.request-config').addEventListener(type, updateVarWarning);
+    });
+    window.addEventListener('envChanged', updateVarWarning);
+    window.addEventListener('profileChanged', updateVarWarning);
+
+    // ----------------------------------------------------
+    // Request scripts (pre-request + tests)
+    // ----------------------------------------------------
+    const preScriptInput = document.getElementById('pre-script');
+    const testScriptInput = document.getElementById('test-script');
+    const updateScriptsDot = () => {
+        document.getElementById('scripts-dot').classList.toggle('hidden', !ScriptRunner.hasCode(preScriptInput.value) && !ScriptRunner.hasCode(testScriptInput.value));
+    };
+    preScriptInput.addEventListener('input', updateScriptsDot);
+    testScriptInput.addEventListener('input', updateScriptsDot);
+    const SCRIPT_EXAMPLES = {
+        'pre-timestamp': `// Runs before the request is sent
+api.env.set('timestamp', String(Date.now()));
+api.request.headers['X-Request-Id'] = Math.random().toString(36).slice(2);
+console.log('Sending to', api.request.url);`,
+        'test-status': `api.test('status is 2xx', () => {
+  api.expect(api.response.status).toBeLessThan(300);
+});
+
+api.test('responds in under 1s', () => {
+  api.expect(api.response.time).toBeLessThan(1000);
+});
+
+// Save a value for later requests:
+// api.env.set('userId', api.response.json().id);`
+    };
+    document.getElementById('tab-scripts').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-snippet]');
+        if (!btn) return;
+        const target = btn.dataset.snippet.startsWith('pre') ? preScriptInput : testScriptInput;
+        const code = SCRIPT_EXAMPLES[btn.dataset.snippet];
+        target.value = target.value.trim() ? `${target.value.replace(/\s+$/, '')}\n\n${code}` : code;
+        target.focus();
+        updateScriptsDot();
+    });
+
+    // Tests tab in the response viewer: shown only when scripts produced output
+    const renderTestsTab = (data) => {
+        const tabBtn = document.getElementById('resp-tests-tab');
+        const tests = data?.tests || [];
+        const logs = data?.logs || [];
+        const error = data?.error || '';
+        const hasOutput = tests.length || logs.length || error;
+        tabBtn.classList.toggle('hidden', !hasOutput);
+        if (!hasOutput) {
+            if (tabBtn.classList.contains('active')) document.querySelector('.resp-tab-btn[data-resp-tab="resp-tab-body"]').click();
+            document.getElementById('tests-output').innerHTML = '';
+            return;
+        }
+        const passed = tests.filter(t => t.passed).length;
+        const count = document.getElementById('resp-tests-count');
+        count.textContent = tests.length ? `${passed}/${tests.length}` : (error ? '!' : String(logs.length));
+        count.classList.toggle('is-fail', !!error || passed < tests.length);
+        count.classList.toggle('is-pass', !error && tests.length > 0 && passed === tests.length);
+        document.getElementById('tests-output').innerHTML = renderScriptResults(tests, logs, error);
+    };
+
+    // ----------------------------------------------------
+    // Request settings (follow redirects, timeout)
+    // ----------------------------------------------------
+    const settingsBtn = document.getElementById('req-settings-btn');
+    const settingsPanel = document.getElementById('request-settings');
+    const followRedirectsInput = document.getElementById('setting-follow-redirects');
+    const timeoutInput = document.getElementById('setting-timeout');
+
+    // A dot on the button shows when a setting differs from the default, even with the panel closed
+    const updateSettingsIndicator = () => {
+        const custom = !followRedirectsInput.checked || Number(timeoutInput.value) > 0;
+        document.getElementById('req-settings-dot').classList.toggle('hidden', !custom);
+    };
+    settingsBtn.addEventListener('click', () => {
+        const open = settingsPanel.classList.toggle('hidden') === false;
+        settingsBtn.classList.toggle('active', open);
+        settingsBtn.setAttribute('aria-expanded', String(open));
+    });
+    followRedirectsInput.addEventListener('change', updateSettingsIndicator);
+    timeoutInput.addEventListener('input', updateSettingsIndicator);
+    timeoutInput.addEventListener('change', () => {
+        const v = Math.round(Number(timeoutInput.value));
+        timeoutInput.value = v > 0 ? Math.min(v, 300) : '';
+        updateSettingsIndicator();
     });
 
     // ----------------------------------------------------
@@ -2145,6 +2436,10 @@ document.addEventListener('DOMContentLoaded', () => {
             apiKeyAddTo,
             authUser: document.getElementById('auth-basic-user')?.value?.trim(),
             authPass: document.getElementById('auth-basic-pass')?.value?.trim(),
+            followRedirects: followRedirectsInput.checked,
+            timeoutSec: Number(timeoutInput.value) || null,
+            preScript: preScriptInput.value,
+            testScript: testScriptInput.value,
             timestamp: Date.now()
         };
     };
@@ -2187,12 +2482,117 @@ document.addEventListener('DOMContentLoaded', () => {
             Toast.show("Saved to Collections!");
         }
         StorageService.set('apiCollections', collections);
+        scheduleTabSave(0);
     });
 
     // ----------------------------------------------------
     // Response Output Helpers
     // ----------------------------------------------------
+    const getResponseFormat = () => document.querySelector('#response-format-dropdown .dropdown-selected').dataset.value;
+    // Text behind the current view (used by Copy / Export)
+    let responseText = '';
+    let lastResponseUrl = '';
+    let previewObjectUrl = null;
+
+    // Show a format as selected without firing the dropdown's change handler
+    const showFormatSelected = (value) => {
+        const item = document.querySelector(`#response-format-dropdown .dropdown-item[data-value="${value}"]`);
+        const selected = document.querySelector('#response-format-dropdown .dropdown-selected');
+        if (!item || !selected) return;
+        selected.dataset.value = value;
+        selected.textContent = item.textContent;
+    };
+
+    const getPreviewKind = () => {
+        const data = rawResponseData;
+        if (data && data._isBinary) {
+            const mime = String(data.mimeType || '');
+            if (mime.startsWith('image/')) return 'image';
+            if (mime.startsWith('audio/')) return 'audio';
+            if (mime.startsWith('video/')) return 'video';
+            if (mime.includes('application/pdf')) return 'pdf';
+            return null;
+        }
+        const contentType = String(rawResponseHeaders?.['content-type'] || '');
+        return typeof data === 'string' && data && /text\/html|application\/xhtml/.test(contentType) ? 'html' : null;
+    };
+
+    const dataUriToBlob = (dataUri) => {
+        const [meta, b64] = dataUri.split(',');
+        const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+        return new Blob([bytes], { type: meta.slice(5).split(';')[0] });
+    };
+
+    const renderPreview = (kind, container) => {
+        const data = rawResponseData;
+        const wrap = document.createElement('div');
+        wrap.className = `response-preview preview-${kind}`;
+        if (kind === 'image') {
+            const img = document.createElement('img');
+            img.src = data.dataUri;
+            img.alt = 'Response image';
+            wrap.appendChild(img);
+        } else if (kind === 'audio' || kind === 'video') {
+            const media = document.createElement(kind);
+            media.controls = true;
+            media.src = data.dataUri;
+            wrap.appendChild(media);
+        } else if (kind === 'pdf') {
+            previewObjectUrl = URL.createObjectURL(dataUriToBlob(data.dataUri));
+            const frame = document.createElement('iframe');
+            frame.src = previewObjectUrl;
+            frame.title = 'PDF preview';
+            const open = document.createElement('a');
+            open.href = previewObjectUrl;
+            open.target = '_blank';
+            open.rel = 'noopener';
+            open.className = 'toolbar-btn preview-open';
+            open.textContent = 'Open PDF in new tab';
+            wrap.append(frame, open);
+        } else if (kind === 'html') {
+            // Sandboxed: no scripts, no forms, no access to this app. <base> makes relative images/CSS load.
+            const frame = document.createElement('iframe');
+            frame.setAttribute('sandbox', '');
+            frame.title = 'HTML preview';
+            const base = lastResponseUrl ? `<base href="${DOM.escapeHTML(lastResponseUrl)}" target="_blank">` : '';
+            frame.srcdoc = base + data;
+            wrap.appendChild(frame);
+        }
+        container.appendChild(wrap);
+    };
+
+    // Render the last response in the selected format: text, collapsible tree, or preview
+    const renderResponseBody = () => {
+        const rich = document.getElementById('response-rich');
+        if (previewObjectUrl) { URL.revokeObjectURL(previewObjectUrl); previewObjectUrl = null; }
+        rich.replaceChildren();
+
+        const data = rawResponseData;
+        const kind = getPreviewKind();
+        document.getElementById('format-preview-item').classList.toggle('hidden', !kind);
+        let fmt = getResponseFormat();
+        if (fmt === 'preview' && !kind) { fmt = 'auto'; showFormatSelected('auto'); }
+        // Images, PDFs, audio and video preview automatically; HTML shows its source unless Preview is picked
+        if (fmt === 'auto' && kind && kind !== 'html') fmt = 'preview';
+
+        if (fmt === 'preview') {
+            renderPreview(kind, rich);
+            responseText = kind === 'html' ? data : FormatterService.formatOutput(data, 'text');
+            document.getElementById('response-window').dataset.view = 'rich';
+        } else if (fmt === 'tree' && data && typeof data === 'object' && !data._isBinary) {
+            rich.appendChild(JsonTree.build(data));
+            responseText = JSON.stringify(data, null, 2);
+            document.getElementById('response-window').dataset.view = 'rich';
+        } else {
+            const empty = data === '' || data == null;
+            setResponseOutput(empty ? '(empty response body)' : FormatterService.formatOutput(data, fmt === 'tree' ? 'auto' : fmt));
+        }
+        refreshResponseSearch();
+    };
+
     const setResponseOutput = (text) => {
+        responseText = text == null ? '' : String(text);
+        document.getElementById('response-window').dataset.view = 'code';
         const codeElem = document.getElementById('response-output');
         const gutterElem = document.getElementById('response-gutter');
         const cleanText = text == null ? '' : String(text);
@@ -2220,7 +2620,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        const entries = Object.entries(headers);
+        const entries = Object.entries(headers).flatMap(([k, v]) => Array.isArray(v) ? v.map(item => [k, item]) : [[k, v]]);
         countBadge.textContent = String(entries.length);
         emptyMsg.classList.add('hidden');
         container.classList.remove('hidden');
@@ -2232,7 +2632,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         if (filtered.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="2" style="text-align:center; padding:24px; color:#8c90a4;">No matching headers found.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="2" class="empty-list">No matching headers</td></tr>`;
             return;
         }
 
@@ -2261,34 +2661,18 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             textToCopy = Object.entries(rawResponseHeaders).map(([k, v]) => `${k}: ${v}`).join('\n');
         } else {
-            textToCopy = document.getElementById('response-output').textContent;
-            if (!textToCopy || textToCopy === 'Awaiting request...' || textToCopy === 'Fetching...') {
+            textToCopy = responseText;
+            if (document.getElementById('response-window').dataset.state !== 'ready' || !textToCopy) {
                 Toast.show("No response body to copy", "error");
                 return;
             }
         }
 
-        try {
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                await navigator.clipboard.writeText(textToCopy);
-            } else {
-                const temp = document.createElement('textarea');
-                temp.value = textToCopy;
-                document.body.appendChild(temp);
-                temp.select();
-                document.execCommand('copy');
-                temp.remove();
-            }
-            const copyTextSpan = document.getElementById('copy-resp-text');
-            if (copyTextSpan) {
-                const orig = copyTextSpan.textContent;
-                copyTextSpan.textContent = 'Copied!';
-                setTimeout(() => { copyTextSpan.textContent = orig; }, 1500);
-            }
-            Toast.show(isHeadersTab ? "Response headers copied!" : "Response body copied!");
-        } catch (err) {
-            Toast.show("Failed to copy", "error");
-        }
+        if (!await DOM.copyText(textToCopy)) return Toast.show('Failed to copy', 'error');
+        const copyTextSpan = document.getElementById('copy-resp-text');
+        copyTextSpan.textContent = 'Copied!';
+        setTimeout(() => { copyTextSpan.textContent = 'Copy'; }, 1500);
+        Toast.show(isHeadersTab ? 'Response headers copied' : 'Response body copied');
     });
 
     // Export Response
@@ -2298,15 +2682,102 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!rawResponseHeaders || Object.keys(rawResponseHeaders).length === 0) return Toast.show("No headers to export", "error");
             Exporter.download(JSON.stringify(rawResponseHeaders, null, 2), 'json', `headers_${Date.now()}.json`);
         } else {
-            Exporter.download(document.getElementById('response-output').textContent, document.getElementById('response-format-dropdown').querySelector('.dropdown-selected').dataset.value);
+            if (document.getElementById('response-window').dataset.state !== 'ready') return Toast.show('No response to export', 'error');
+            const fmt = getResponseFormat();
+            if (rawResponseData?._isBinary) {
+                const ext = (String(rawResponseData.mimeType).split('/')[1] || 'bin').split(/[;+]/)[0];
+                const a = document.createElement('a');
+                a.href = rawResponseData.dataUri;
+                a.download = `response_${Date.now()}.${ext}`;
+                a.click();
+                return;
+            }
+            if (getPreviewKind() === 'html' && fmt === 'preview') return Exporter.download(responseText, 'text', `response_${Date.now()}.html`);
+            Exporter.download(responseText, fmt === 'tree' ? 'json' : fmt);
         }
     });
 
     // Response Format Selector Change
-    document.getElementById('response-format-dropdown').addEventListener('change', (e) => {
-        const formatted = FormatterService.formatOutput(rawResponseData, e.detail.value);
-        setResponseOutput(formatted);
+    document.getElementById('response-format-dropdown').addEventListener('change', () => {
+        if (document.getElementById('response-window').dataset.state === 'ready' && rawResponseHeaders) renderResponseBody();
     });
+
+    // ----------------------------------------------------
+    // Find in response
+    // ----------------------------------------------------
+    const searchBar = document.getElementById('response-search');
+    const searchInput = document.getElementById('resp-search-input');
+    const searchCount = document.getElementById('resp-search-count');
+    const searchBtn = document.getElementById('resp-search-btn');
+    let searchHits = [];
+    let searchIndex = -1;
+    let searchTimer = null;
+
+    const focusSearchHit = () => {
+        searchHits.forEach(h => h.classList.remove('current'));
+        if (searchIndex < 0) return;
+        const hit = searchHits[searchIndex];
+        hit.classList.add('current');
+        for (let d = hit.parentElement.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
+        hit.scrollIntoView({ block: 'center', inline: 'nearest' });
+        searchCount.textContent = `${searchIndex + 1} / ${searchHits.length}${searchHits.length >= TextFinder.MAX_HITS ? '+' : ''}`;
+    };
+
+    const refreshResponseSearch = () => {
+        const output = document.getElementById('response-output');
+        const rich = document.getElementById('response-rich');
+        TextFinder.clear(output);
+        searchHits = [];
+        searchIndex = -1;
+        const query = searchInput.value;
+        if (searchBar.classList.contains('hidden') || !query) return (searchCount.textContent = '');
+        if (document.getElementById('response-window').dataset.state !== 'ready') return (searchCount.textContent = '');
+
+        let root = output;
+        if (document.getElementById('response-window').dataset.view === 'rich') {
+            root = rich.querySelector('.json-tree');
+            if (!root) return (searchCount.textContent = 'Not in preview');
+            JsonTree.buildAll(root);
+        }
+        searchHits = TextFinder.highlight(root, query);
+        if (!searchHits.length) return (searchCount.textContent = 'No matches');
+        searchIndex = 0;
+        focusSearchHit();
+    };
+
+    const stepSearch = (dir) => {
+        if (!searchHits.length) return refreshResponseSearch();
+        searchIndex = (searchIndex + dir + searchHits.length) % searchHits.length;
+        focusSearchHit();
+    };
+
+    const closeResponseSearch = () => {
+        searchBar.classList.add('hidden');
+        searchBtn.classList.remove('active');
+        searchBtn.setAttribute('aria-expanded', 'false');
+        refreshResponseSearch();
+    };
+
+    searchBtn.addEventListener('click', () => {
+        if (!searchBar.classList.contains('hidden')) return closeResponseSearch();
+        searchBar.classList.remove('hidden');
+        searchBtn.classList.add('active');
+        searchBtn.setAttribute('aria-expanded', 'true');
+        searchInput.focus();
+        searchInput.select();
+        refreshResponseSearch();
+    });
+    searchInput.addEventListener('input', () => {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(refreshResponseSearch, 120);
+    });
+    searchInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); stepSearch(e.shiftKey ? -1 : 1); }
+        if (e.key === 'Escape') { e.stopPropagation(); closeResponseSearch(); }
+    });
+    document.getElementById('resp-search-next').addEventListener('click', () => stepSearch(1));
+    document.getElementById('resp-search-prev').addEventListener('click', () => stepSearch(-1));
+    document.getElementById('resp-search-close').addEventListener('click', closeResponseSearch);
 
     // Import/Export Collections
     document.getElementById('export-col-btn').addEventListener('click', () => {
@@ -2314,12 +2785,52 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     document.getElementById('import-col-btn').addEventListener('click', () => {
-        Exporter.importJSON((data) => {
-            if (!Array.isArray(data)) return Toast.show("Invalid collection format", "error");
-            StorageService.set('apiCollections', [...data, ...StorageService.get('apiCollections')]);
-            renderCollections();
-            Toast.show(`Imported ${data.length} requests`);
+        Exporter.pickFile('.json,.yaml,.yml,application/json,application/yaml,text/yaml', (text) => {
+            let data;
+            try {
+                data = Importers.parseSpecText(text);
+            } catch (err) {
+                return Toast.show(`Could not read the file: ${err.message}`, 'error');
+            }
+            const existing = StorageService.get('apiCollections');
+            const ids = new Set(existing.map(c => c.id));
+            const withFreshIds = (list) => list.map(item => (item.id && !ids.has(item.id) ? item : { ...item, id: Importers.makeId('col') }));
+
+            if (Array.isArray(data)) {
+                const valid = data.filter(item => item && typeof item === 'object' && typeof item.url === 'string');
+                if (!valid.length) return Toast.show('No requests found in that file', 'error');
+                StorageService.set('apiCollections', [...existing, ...withFreshIds(valid)]);
+                renderCollections();
+                return Toast.show(`Imported ${valid.length} request${valid.length === 1 ? '' : 's'}`);
+            }
+            if (Importers.isSpec(data)) {
+                try {
+                    const { title, requests } = Importers.openApiToRequests(data);
+                    StorageService.set('apiCollections', [...existing, ...requests]);
+                    keepFolderOpen(requests[0].folder);
+                    return Toast.show(`Imported ${requests.length} requests from "${title}"`);
+                } catch (err) {
+                    return Toast.show(err.message, 'error');
+                }
+            }
+            if (data?.format === BackupService.FORMAT) return Toast.show('That is a backup or workflow file. Use Backup in the header.', 'error');
+            Toast.show('Not a collection or OpenAPI / Swagger file', 'error');
         });
+    });
+
+    // Pasting a cURL command into the URL bar turns it into a request
+    document.getElementById('url-input').addEventListener('paste', (e) => {
+        const text = e.clipboardData?.getData('text') || '';
+        if (!Importers.looksLikeCurl(text)) return;
+        e.preventDefault();
+        try {
+            const request = Importers.parseCurl(text);
+            currentCollectionId = null;
+            loadRequestIntoEditor(request);
+            Toast.show('Imported cURL command');
+        } catch (err) {
+            Toast.show(`Could not import cURL: ${err.message}`, 'error');
+        }
     });
 
     // Code Snippets Modal
@@ -2329,55 +2840,433 @@ document.addEventListener('DOMContentLoaded', () => {
     // Initialize Defaults
     // ----------------------------------------------------
     updateEnvButtonLabel();
-    setResponseOutput('Awaiting request...');
     renderResponseHeaders(null);
     updateBodyFormatUI('json');
 
     // ----------------------------------------------------
     // Execution Core
     // ----------------------------------------------------
-    document.getElementById('send-btn').addEventListener('click', async () => {
-        const state = scrapeCurrentState();
-        let history = StorageService.get('apiHistory');
-        if (history.length === 0 || history[0].url !== state.url || history[0].method !== state.method) {
-            history.unshift(state);
-            if (history.length > 50) history.pop();
-            StorageService.set('apiHistory', history);
-        }
+    const sendBtn = document.getElementById('send-btn');
+    const responseWindow = document.getElementById('response-window');
+    const redirectBadge = document.getElementById('redirect-badge');
+    let isSending = false;
+    let sendingTabId = null;
+    let sendController = null;
+    let confirmingSend = false;
 
-        const statBadge = document.getElementById('status-badge');
-        statBadge.textContent = 'Loading...';
-        statBadge.className = 'badge badge-default';
-        document.getElementById('size-badge').textContent = '0 B';
-        setResponseOutput('Fetching...');
+    const formatBytes = (bytes) => bytes < 1024 ? `${bytes} B` : (bytes < 1048576 ? `${(bytes / 1024).toFixed(1)} KB` : `${(bytes / 1048576).toFixed(2)} MB`);
+
+    const saveToHistory = (state) => {
+        try {
+            const history = StorageService.get('apiHistory');
+            // Re-sending the same request replaces the top entry, so history keeps its latest headers/body/settings
+            if (history.length && history[0].url === state.url && history[0].method === state.method) history.shift();
+            // Don't persist file contents in history: base64 payloads quickly exceed the localStorage quota
+            history.unshift({
+                ...state,
+                binaryFile: state.binaryFile ? { ...state.binaryFile, base64: '' } : null,
+                rawFormData: (state.rawFormData || []).map(f => f.type === 'file' ? { ...f, value: '' } : f)
+            });
+            if (history.length > 50) history.length = 50;
+            StorageService.set('apiHistory', history);
+        } catch (e) {
+            console.warn('Could not save request to history:', e);
+        }
+    };
+
+    // ---- Response display: every tab keeps its last "outcome" and re-renders it when shown
+    const statBadge = document.getElementById('status-badge');
+    const timeBadge = document.getElementById('time-badge');
+    const sizeBadge = document.getElementById('size-badge');
+
+    const resetResponseBadges = (statusText, cls = 'badge badge-default') => {
+        statBadge.textContent = statusText;
+        statBadge.className = cls;
+        timeBadge.classList.add('hidden');
+        sizeBadge.classList.add('hidden');
+        redirectBadge.classList.add('hidden');
+        document.getElementById('response-rich').replaceChildren();
+        rawResponseData = null;
         rawResponseHeaders = null;
         renderResponseHeaders(null);
-        document.getElementById('main-scroll').scrollTo({
-            top: document.getElementById('response-section').offsetTop - 15,
-            behavior: 'smooth'
-        });
-        
+    };
+
+    const setSendButtonLoading = (loading) => {
+        sendBtn.classList.toggle('is-loading', loading);
+        sendBtn.title = loading ? 'Cancel request' : 'Send (Enter)';
+        sendBtn.setAttribute('aria-label', loading ? 'Cancel request' : 'Send request');
+    };
+
+    const showEmptyResponse = () => {
+        resetResponseBadges('Ready');
+        renderTestsTab(null);
+        responseWindow.dataset.state = 'empty';
+        refreshResponseSearch();
+    };
+
+    const showLoadingResponse = () => {
+        resetResponseBadges('Sending…');
+        renderTestsTab(null);
+        responseWindow.dataset.state = 'loading';
+    };
+
+    const renderOutcome = (outcome) => {
+        if (!outcome) return showEmptyResponse();
+        resetResponseBadges(outcome.kind === 'cancelled' ? 'Cancelled' : 'Error', outcome.kind === 'cancelled' ? 'badge badge-default' : 'badge status-red');
+        responseWindow.dataset.state = 'ready';
+        renderTestsTab(outcome.tests);
+        if (outcome.kind !== 'response') {
+            setResponseOutput(outcome.kind === 'cancelled' ? 'Request cancelled.' : outcome.message);
+            return refreshResponseSearch();
+        }
+        const { result, elapsed } = outcome;
+        rawResponseData = result.data;
+        rawResponseHeaders = result.headers || {};
+        lastResponseUrl = result.url || '';
+        renderResponseHeaders(rawResponseHeaders);
+        timeBadge.textContent = `${elapsed}ms`;
+        sizeBadge.textContent = formatBytes(outcome.size);
+        timeBadge.classList.remove('hidden');
+        sizeBadge.classList.remove('hidden');
+        statBadge.textContent = `${result.status} ${result.statusText || ''}`.trim();
+        statBadge.className = `badge ${result.status >= 200 && result.status < 300 ? 'status-green' : (result.status < 400 ? 'status-amber' : 'status-red')}`;
+        if (result.redirected) {
+            redirectBadge.title = `Followed redirects to ${result.url}`;
+            redirectBadge.classList.remove('hidden');
+        }
+        renderResponseBody();
+    };
+
+    // Runs scripts + the request and returns an outcome (never throws)
+    const performRequest = async (state, signal) => {
+        const logs = [];
         const start = Date.now();
         try {
-            const result = await ApiService.execute(state);
-            rawResponseData = result.data;
-            rawResponseHeaders = result.headers || {};
-            renderResponseHeaders(rawResponseHeaders);
+            // Pre-request script can set variables and change the request before it's sent
+            let sendState = state;
+            if (ScriptRunner.hasCode(state.preScript)) {
+                const pre = await ScriptRunner.run(state.preScript, {
+                    env: StorageService.getActiveEnv(),
+                    request: { method: state.method, url: state.url, headers: { ...state.headers }, params: { ...state.params }, body: state.body }
+                });
+                logs.push(...pre.logs.map(l => ({ ...l, phase: 'pre' })));
+                ScriptRunner.applyEnvChanges(pre.envChanges);
+                if (signal.aborted) return { kind: 'cancelled', tests: { logs } };
+                if (pre.error) {
+                    const error = `Pre-request script error: ${pre.error}`;
+                    return { kind: 'error', message: `${error}\n\nThe request was not sent. See the Tests tab.`, tests: { logs, error } };
+                }
+                if (pre.request) {
+                    sendState = {
+                        ...state,
+                        method: String(pre.request.method || state.method).toUpperCase(),
+                        url: String(pre.request.url ?? state.url),
+                        headers: pre.request.headers || {},
+                        params: pre.request.params || {},
+                        body: pre.request.body ?? state.body
+                    };
+                }
+            }
 
-            document.getElementById('time-badge').textContent = `${Date.now() - start}ms`;
-            const resStr = typeof rawResponseData === 'object' ? JSON.stringify(rawResponseData) : String(rawResponseData || '');
-            const bytes = new Blob([resStr]).size;
-            document.getElementById('size-badge').textContent = bytes < 1024 ? bytes + ' B' : (bytes / 1024).toFixed(2) + ' KB';
-            statBadge.textContent = `${result.status} ${result.statusText || ''}`.trim();
-            statBadge.className = `badge ${result.status < 300 ? 'status-green' : 'status-red'}`;
-            const formatted = FormatterService.formatOutput(rawResponseData, document.getElementById('response-format-dropdown').querySelector('.dropdown-selected').dataset.value);
-            setResponseOutput(formatted);
+            const result = await ApiService.execute(sendState, { signal });
+            const elapsed = Date.now() - start;
+            const data = result.data;
+            const bodyText = typeof data === 'object' && data !== null ? (data._isBinary ? data.preview : JSON.stringify(data)) : String(data ?? '');
+            const size = data?._isBinary ? data.sizeBytes : new Blob([bodyText]).size;
+
+            let tests = { logs };
+            if (ScriptRunner.hasCode(state.testScript)) {
+                const test = await ScriptRunner.run(state.testScript, {
+                    env: StorageService.getActiveEnv(),
+                    response: { status: result.status, statusText: result.statusText, headers: result.headers || {}, body: bodyText, time: elapsed }
+                });
+                logs.push(...test.logs.map(l => ({ ...l, phase: 'test' })));
+                ScriptRunner.applyEnvChanges(test.envChanges);
+                tests = { tests: test.tests, logs, error: test.error ? `Test script error: ${test.error}` : '' };
+            }
+            return { kind: 'response', result, elapsed, size, tests };
         } catch (err) {
-            statBadge.textContent = 'ERROR';
-            statBadge.className = 'badge status-red';
-            setResponseOutput(err.message || 'An error occurred');
-            rawResponseHeaders = null;
-            renderResponseHeaders(null);
+            if (err.name === 'AbortError') return { kind: 'cancelled', tests: { logs } };
+            return { kind: 'error', message: err.message || 'An error occurred', tests: { logs } };
+        }
+    };
+
+    const sendRequest = async () => {
+        if (isSending) {
+            if (sendingTabId !== activeTabId) Toast.show('Another tab is still sending. Wait for it or cancel it there.', 'error');
+            return;
+        }
+        const state = scrapeCurrentState();
+        if (!state.url) {
+            document.getElementById('url-input').focus();
+            return Toast.show('Enter a URL to send', 'error');
+        }
+        if (confirmingSend) return;
+        const missing = StorageService.findUndefinedVars(collectRequestStrings(state));
+        if (missing.length) {
+            confirmingSend = true;
+            const ok = await Dialog.confirm(
+                `${missing.length === 1 ? '1 variable isn\'t' : `${missing.length} variables aren't`} set in "${StorageService.getActiveProfileName()}"`,
+                { detail: `${missing.map(n => `{{${n}}}`).join(', ')} will be sent as literal text.`, confirmText: 'Send anyway', danger: false });
+            confirmingSend = false;
+            if (!ok) return;
+        }
+        saveToHistory(state);
+
+        isSending = true;
+        sendingTabId = activeTabId;
+        sendController = new AbortController();
+        setSendButtonLoading(true);
+        showLoadingResponse();
+        renderTabStrip();
+        document.getElementById('response-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+        const outcome = await performRequest(state, sendController.signal);
+
+        const tabId = sendingTabId;
+        isSending = false;
+        sendingTabId = null;
+        sendController = null;
+        setSendButtonLoading(false);
+        // The tab may have been closed while sending
+        if (requestTabs.some(t => t.id === tabId)) tabOutcomes.set(tabId, outcome);
+        // If the user switched tabs meanwhile, the result waits in its own tab
+        if (tabId === activeTabId) {
+            renderOutcome(outcome);
+            renderTabStrip();
+        } else if (requestTabs.some(t => t.id === tabId)) {
+            outcome.unseen = true;
+            renderTabStrip();
+            const name = requestTabs.find(t => t.id === tabId);
+            Toast.show(`Response ready in "${name ? tabTitle(name) : 'another tab'}"`);
+        }
+    };
+
+    const cancelRequest = () => sendController?.abort();
+    document.getElementById('cancel-request-btn').addEventListener('click', cancelRequest);
+    // While sending, the Send button becomes Cancel (Enter in the URL bar does nothing, so it can't cancel by accident)
+    sendBtn.addEventListener('click', (e) => {
+        if (!isSending || sendingTabId !== activeTabId) return;
+        e.preventDefault();
+        cancelRequest();
+    });
+    // Enter in a form "clicks" the submit button, so stop it here or it would cancel
+    document.getElementById('url-input').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && isSending && sendingTabId === activeTabId) e.preventDefault();
+    });
+
+    // Enter in the URL bar submits the form; Ctrl/Cmd+Enter sends from anywhere outside modals
+    document.getElementById('request-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        sendRequest();
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey)) return;
+        if (document.querySelector('.modal:not(.hidden), .custom-dialog-overlay')) return;
+        e.preventDefault();
+        sendRequest();
+    });
+
+    // ----------------------------------------------------
+    // Request tabs: each tab keeps its own request, link to a saved request, and last response
+    // ----------------------------------------------------
+    const TABS_KEY = 'apiTabs';
+    let requestTabs = [];      // [{ id, state, collectionId }]
+    let activeTabId = null;
+    const tabOutcomes = new Map(); // tabId -> last response outcome (kept in memory only)
+    let tabSaveTimer = null;
+
+    const newTabId = () => `tab_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    // File contents aren't persisted (they'd overflow storage), same as history
+    const withoutFiles = (state) => ({
+        ...state,
+        binaryFile: state.binaryFile ? { ...state.binaryFile, base64: '' } : null,
+        rawFormData: (state.rawFormData || []).map(f => (f.type === 'file' ? { ...f, value: '' } : f))
+    });
+    const isBlankState = (st) => !st || (!st.url && !Object.keys(st.headers || {}).length && !String(st.body || '').trim()
+        && !ScriptRunner.hasCode(st.preScript) && !ScriptRunner.hasCode(st.testScript));
+
+    const tabTitle = (tab) => {
+        if (tab.collectionId) {
+            const saved = StorageService.get('apiCollections').find(c => c.id === tab.collectionId);
+            if (saved?.name) return saved.name;
+        }
+        const url = tab.state?.url || '';
+        if (!url) return 'New request';
+        // Show the path (most specific part) rather than the host
+        const path = url.replace(/^[a-z]+:\/\/[^/]+/i, '').replace(/^\{\{[^}]+\}\}/, '').split('?')[0];
+        return path && path !== '/' ? path : url;
+    };
+
+    const persistTabs = () => {
+        try {
+            localStorage.setItem(TABS_KEY, JSON.stringify({
+                activeTabId,
+                tabs: requestTabs.map(t => ({ id: t.id, collectionId: t.collectionId || null, state: withoutFiles(t.state || {}) }))
+            }));
+        } catch (e) {
+            console.warn('Could not save tabs:', e);
+        }
+    };
+
+    const captureActiveTab = () => {
+        const tab = requestTabs.find(t => t.id === activeTabId);
+        if (!tab) return;
+        tab.state = scrapeCurrentState();
+        tab.collectionId = currentCollectionId;
+    };
+
+    // Debounced: keeps the active tab's saved state in step with edits
+    const scheduleTabSave = (delay = 400) => {
+        clearTimeout(tabSaveTimer);
+        tabSaveTimer = setTimeout(() => {
+            captureActiveTab();
+            persistTabs();
+            renderTabStrip();
+        }, delay);
+    };
+
+    const renderTabStrip = () => {
+        const list = document.getElementById('request-tabs-list');
+        list.innerHTML = requestTabs.map(tab => {
+            const method = tab.state?.method || 'GET';
+            const title = tabTitle(tab);
+            const sending = isSending && sendingTabId === tab.id;
+            const fresh = tabOutcomes.get(tab.id)?.unseen;
+            return `
+                <div class="req-tab${tab.id === activeTabId ? ' active' : ''}" role="tab" tabindex="0" aria-selected="${tab.id === activeTabId}" data-tab-id="${tab.id}" title="${DOM.escapeHTML(tab.state?.url || title)}">
+                    <span class="req-tab-method ${DOM.getMethodColor(method)}">${DOM.escapeHTML(method === 'DELETE' ? 'DEL' : method === 'OPTIONS' ? 'OPT' : method)}</span>
+                    <span class="req-tab-title">${DOM.escapeHTML(title)}</span>
+                    ${sending ? '<span class="req-tab-busy" aria-label="Sending"></span>' : (fresh ? '<span class="req-tab-new" aria-label="New response"></span>' : '')}
+                    <button type="button" class="req-tab-close" aria-label="Close tab" title="Close tab">×</button>
+                </div>`;
+        }).join('');
+        list.querySelector('.req-tab.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    };
+
+    const showTab = (tab) => {
+        activeTabId = tab.id;
+        currentCollectionId = tab.collectionId || null;
+        loadRequestIntoEditor(tab.state || Importers.blankRequest());
+        const outcome = tabOutcomes.get(tab.id);
+        if (outcome) outcome.unseen = false;
+        if (isSending && sendingTabId === tab.id) {
+            showLoadingResponse();
+            setSendButtonLoading(true);
+        } else {
+            setSendButtonLoading(false);
+            renderOutcome(outcome);
+        }
+        persistTabs();
+        renderTabStrip();
+    };
+
+    const switchTab = (id) => {
+        if (id === activeTabId) return;
+        const target = requestTabs.find(t => t.id === id);
+        if (!target) return;
+        clearTimeout(tabSaveTimer);
+        captureActiveTab();
+        VarAutocomplete.close();
+        showTab(target);
+    };
+
+    const createTab = (state = null, collectionId = null) => {
+        clearTimeout(tabSaveTimer);
+        captureActiveTab();
+        const tab = { id: newTabId(), state: state || Importers.blankRequest(), collectionId };
+        const index = requestTabs.findIndex(t => t.id === activeTabId);
+        requestTabs.splice(index + 1, 0, tab);
+        showTab(tab);
+        return tab;
+    };
+
+    const closeTab = (id) => {
+        const index = requestTabs.findIndex(t => t.id === id);
+        if (index === -1) return;
+        if (isSending && sendingTabId === id) sendController?.abort();
+        tabOutcomes.delete(id);
+        requestTabs.splice(index, 1);
+        if (!requestTabs.length) {
+            requestTabs.push({ id: newTabId(), state: Importers.blankRequest(), collectionId: null });
+        }
+        if (id === activeTabId) {
+            showTab(requestTabs[Math.min(index, requestTabs.length - 1)]);
+        } else {
+            persistTabs();
+            renderTabStrip();
+        }
+    };
+
+    // Open a saved/history/workflow request: reuse its tab, or the current tab if it's empty, else a new tab
+    const openRequest = (data, { collectionId = null } = {}) => {
+        // As-is: the editor fills in anything missing (adding blank rawHeaders/rawParams would hide headers/params)
+        const state = JSON.parse(JSON.stringify(data));
+        if (collectionId) {
+            const existing = requestTabs.find(t => t.collectionId === collectionId);
+            if (existing) {
+                switchTab(existing.id);
+                return;
+            }
+        }
+        captureActiveTab();
+        const active = requestTabs.find(t => t.id === activeTabId);
+        if (active && isBlankState(active.state) && !tabOutcomes.has(active.id) && !(isSending && sendingTabId === active.id)) {
+            active.state = state;
+            active.collectionId = collectionId;
+            showTab(active);
+        } else {
+            createTab(state, collectionId);
+        }
+    };
+
+    // Strip interactions
+    const tabList = document.getElementById('request-tabs-list');
+    tabList.addEventListener('click', (e) => {
+        const tabEl = e.target.closest('.req-tab');
+        if (!tabEl) return;
+        if (e.target.closest('.req-tab-close')) return closeTab(tabEl.dataset.tabId);
+        switchTab(tabEl.dataset.tabId);
+    });
+    tabList.addEventListener('auxclick', (e) => {
+        const tabEl = e.target.closest('.req-tab');
+        if (tabEl && e.button === 1) { e.preventDefault(); closeTab(tabEl.dataset.tabId); }
+    });
+    tabList.addEventListener('keydown', (e) => {
+        const tabEl = e.target.closest('.req-tab');
+        if (!tabEl) return;
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); switchTab(tabEl.dataset.tabId); }
+        if (e.key === 'Delete') closeTab(tabEl.dataset.tabId);
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+            const sib = e.key === 'ArrowRight' ? tabEl.nextElementSibling : tabEl.previousElementSibling;
+            sib?.focus();
         }
     });
+    document.getElementById('new-tab-btn').addEventListener('click', () => {
+        createTab();
+        document.getElementById('url-input').focus();
+    });
+    ['input', 'change', 'click'].forEach(type => {
+        document.getElementById('request-form').addEventListener(type, () => scheduleTabSave());
+        document.querySelector('.request-config').addEventListener(type, () => scheduleTabSave());
+    });
+    window.addEventListener('pagehide', () => { captureActiveTab(); persistTabs(); });
+
+    // Restore tabs from the last visit
+    (() => {
+        let saved = null;
+        try { saved = JSON.parse(localStorage.getItem(TABS_KEY) || 'null'); } catch (e) { saved = null; }
+        const valid = Array.isArray(saved?.tabs) ? saved.tabs.filter(t => t && t.id && t.state) : [];
+        if (valid.length) {
+            requestTabs = valid;
+            const active = valid.find(t => t.id === saved.activeTabId) || valid[0];
+            showTab(active);
+        } else {
+            const tab = { id: newTabId(), state: scrapeCurrentState(), collectionId: null };
+            requestTabs = [tab];
+            activeTabId = tab.id;
+            persistTabs();
+            renderTabStrip();
+        }
+    })();
 });
